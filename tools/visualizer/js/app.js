@@ -12,7 +12,7 @@ import { FilterPanel } from "./filterPanel.js";
 import { TextViewer } from "./textViewer.js";
 
 const DATASET_PATH = new URL(
-  "../../data/datasets/dataset_v8.jsonl",
+  "../../data/datasets/dataset_v9.jsonl",
   import.meta.url,
 ).pathname;
 
