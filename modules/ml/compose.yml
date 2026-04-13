@@ -1,0 +1,18 @@
+services:
+  notebook:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    ports:
+      - "8888:8888"
+    environment:
+      JUPYTER_TOKEN: ai-detection
+      MPLCONFIGDIR: /tmp/matplotlib
+    command: >
+      bash -lc "
+      chmod +x scripts/setup.sh scripts/container_init.sh &&
+      ./scripts/container_init.sh &&
+      jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token=$${JUPYTER_TOKEN}"

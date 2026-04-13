@@ -1,0 +1,49 @@
+# Віртуальне середовище
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Дані (великі файли — не коммітимо)
+data/raw/
+data/dataset.jsonl
+data/clean/
+
+# Артефакти виконання
+outputs/
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# macOS
+.DS_Store
+
+# Редактори
+.idea/
+.vscode/
+*.swp
+
+# Notebook output asset folders (generated, not source)
+notebooks/*_files/
+
+# Hidden / archived notebooks
+notebooks/hidden/
+
+# Scripts, tools, archive — not part of app logic
+scripts/
+tools/
+archive/
+
+# Config with secrets
+config/runtime.env
+
+# All data (too large)
+data/
+
+# Claude local settings
+.claude/
