@@ -4,18 +4,26 @@ import { AuthService } from "../services/auth-service";
 const router = Router();
 const authService = new AuthService();
 
-// POST /auth/register
 router.post("/register", async (request: Request, response: Response) => {
-  const { email, name, password } = request.body;
-  const result = await authService.register({ email, name, password });
-  response.status(201).json(result);
+  try {
+    const { email, name, password } = request.body;
+    const user = await authService.register({ email, name, password });
+    response.status(201).json(user);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Registration failed";
+    response.status(400).json({ error: message });
+  }
 });
 
-// POST /auth/login
 router.post("/login", async (request: Request, response: Response) => {
-  const { email, password } = request.body;
-  const result = await authService.login({ email, password });
-  response.status(200).json(result);
+  try {
+    const { email, password } = request.body;
+    const token = await authService.login({ email, password });
+    response.status(200).json(token);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Login failed";
+    response.status(401).json({ error: message });
+  }
 });
 
 export { router as authRouter };

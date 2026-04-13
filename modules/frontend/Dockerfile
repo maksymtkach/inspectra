@@ -1,0 +1,17 @@
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY modules/frontend/package*.json ./modules/frontend/
+RUN cd modules/frontend && npm ci
+COPY core/ ./core/
+COPY modules/frontend/ ./modules/frontend/
+WORKDIR /app/modules/frontend
+RUN npm run build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/modules/frontend/.next/standalone ./
+COPY --from=builder /app/modules/frontend/.next/static ./modules/frontend/.next/static
+COPY --from=builder /app/modules/frontend/public ./modules/frontend/public 2>/dev/null || true
+EXPOSE 3000
+CMD ["node", "modules/frontend/server.js"]

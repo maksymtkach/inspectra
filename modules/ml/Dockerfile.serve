@@ -1,0 +1,28 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TOKENIZERS_PARALLELISM=false \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+WORKDIR /workspace
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --upgrade pip && pip install -r /tmp/requirements.txt
+
+COPY src/ ./src/
+COPY scripts/serve_api.py ./scripts/serve_api.py
+COPY config/ ./config/
+
+# outputs/ and data/ are mounted as volumes at runtime
+# so trained models and datasets are available without baking into the image
+
+EXPOSE 8000
+
+CMD ["python", "scripts/serve_api.py", "--host", "0.0.0.0", "--port", "8000"]

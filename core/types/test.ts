@@ -15,5 +15,5 @@ export interface Test {
 export interface CreateTestRequest {
   title: string;
   description: string;
-  questions: Omit<Question, "id">[];
+  questions: Omit<Question, "id" | "testId">[];
 }

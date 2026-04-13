@@ -1,46 +1,74 @@
-import type { Test, CreateTestRequest, TestSubmission, SubmitTestRequest, AuthToken, AiDetectionResult } from "@core/types";
+import type { Test, CreateTestRequest, TestSubmission, SubmitTestRequest, AuthToken, AiDetectionResult, User } from "@core/types";
+import { getAuthToken } from "./auth-token";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:3001";
 
-async function post<TBody, TResponse>(path: string, body: TBody): Promise<TResponse> {
-  const response = await fetch(`${BACKEND_URL}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-  return response.json() as Promise<TResponse>;
-}
+async function request<TBody, TResponse>(
+  method: "GET" | "POST",
+  path: string,
+  body?: TBody,
+  withAuth = false
+): Promise<TResponse> {
+  const headers: Record<string, string> = {};
 
-async function get<TResponse>(path: string): Promise<TResponse> {
-  const response = await fetch(`${BACKEND_URL}${path}`);
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
   }
+
+  if (withAuth) {
+    const token = getAuthToken();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+  }
+
+  const response = await fetch(`${BACKEND_URL}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(errorBody.error ?? `Request failed with status ${response.status}`);
+  }
+
   return response.json() as Promise<TResponse>;
 }
 
 export const ApiClient = {
   auth: {
-    login: (email: string, password: string) =>
-      post<{ email: string; password: string }, AuthToken>("/auth/login", { email, password }),
-
     register: (name: string, email: string, password: string) =>
-      post<{ name: string; email: string; password: string }, AuthToken>("/auth/register", { name, email, password }),
+      request<{ name: string; email: string; password: string }, User>(
+        "POST",
+        "/auth/register",
+        { name, email, password }
+      ),
+
+    login: (email: string, password: string) =>
+      request<{ email: string; password: string }, AuthToken>(
+        "POST",
+        "/auth/login",
+        { email, password }
+      ),
   },
 
   tests: {
-    getAll: () => get<Test[]>("/tests"),
-    getById: (testId: string) => get<Test>(`/tests/${testId}`),
-    create: (request: CreateTestRequest) => post<CreateTestRequest, Test>("/tests", request),
-    submit: (testId: string, request: SubmitTestRequest) =>
-      post<SubmitTestRequest, TestSubmission>(`/tests/${testId}/submit`, request),
+    getAll: () =>
+      request<never, Test[]>("GET", "/tests", undefined, true),
+
+    getById: (testId: string) =>
+      request<never, Test>("GET", `/tests/${testId}`),
+
+    create: (payload: CreateTestRequest) =>
+      request<CreateTestRequest, Test>("POST", "/tests", payload, true),
+
+    submit: (testId: string, payload: SubmitTestRequest) =>
+      request<SubmitTestRequest, TestSubmission>("POST", `/tests/${testId}/submit`, payload, true),
   },
 
   detector: {
     detectText: (text: string) =>
-      post<{ text: string }, AiDetectionResult>("/detector", { text }),
+      request<{ text: string }, AiDetectionResult>("POST", "/detector", { text }),
   },
 };
