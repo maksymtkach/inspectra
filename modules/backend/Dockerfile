@@ -1,7 +1,7 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY modules/backend/package*.json ./modules/backend/
-RUN cd modules/backend && npm ci
+RUN cd modules/backend && npm install
 COPY core/ ./core/
 COPY modules/backend/ ./modules/backend/
 WORKDIR /app/modules/backend
