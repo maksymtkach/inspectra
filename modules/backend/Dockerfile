@@ -19,4 +19,4 @@ COPY --from=builder /app/modules/backend/node_modules ./node_modules
 COPY --from=builder /app/modules/backend/prisma ./prisma
 COPY --from=builder /app/modules/backend/package.json ./
 EXPOSE 3001
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/modules/backend/src/index.js"]
+CMD ["sh", "-c", "npx prisma db push --accept-data-loss && node dist/modules/backend/src/index.js"]
