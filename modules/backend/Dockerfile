@@ -1,13 +1,18 @@
 FROM node:20-alpine AS builder
+RUN apk add --no-cache openssl
 WORKDIR /app
+# Copy package files and schema first so prisma generate works during install
 COPY modules/backend/package*.json ./modules/backend/
-RUN cd modules/backend && npm install
+COPY modules/backend/prisma ./modules/backend/prisma/
+RUN cd modules/backend && npm install && npx prisma generate
+# Now copy the rest of the source
 COPY core/ ./core/
 COPY modules/backend/ ./modules/backend/
 WORKDIR /app/modules/backend
-RUN npm run db:generate && npm run build
+RUN npm run build
 
 FROM node:20-alpine AS runner
+RUN apk add --no-cache openssl
 WORKDIR /app
 COPY --from=builder /app/modules/backend/dist ./dist
 COPY --from=builder /app/modules/backend/node_modules ./node_modules
