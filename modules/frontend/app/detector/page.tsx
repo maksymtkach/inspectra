@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { ApiClient } from "@/lib/api-client";
 import type { AiDetectionResult } from "@core/types";
 
@@ -10,7 +10,7 @@ export default function DetectorPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleDetect(event: React.FormEvent) {
+  async function handleDetect(event: FormEvent) {
     event.preventDefault();
     setError("");
     setResult(null);

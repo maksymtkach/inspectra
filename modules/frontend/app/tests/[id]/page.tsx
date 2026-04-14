@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
 import type { Test, TestSubmission } from "@core/types";
@@ -33,7 +33,7 @@ export default function TestPage() {
       .finally(() => setIsLoading(false));
   }, [testId]);
 
-  async function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!test) return;
 

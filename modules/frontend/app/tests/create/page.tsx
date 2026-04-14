@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
 import type { QuestionType } from "@core/types";
@@ -57,7 +57,7 @@ export default function CreateTestPage() {
     });
   }
 
-  async function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
     setIsSubmitting(true);

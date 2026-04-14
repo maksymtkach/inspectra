@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
@@ -13,7 +13,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleRegister(event: React.FormEvent) {
+  async function handleRegister(event: FormEvent) {
     event.preventDefault();
     setError("");
     setIsSubmitting(true);
