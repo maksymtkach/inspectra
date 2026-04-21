@@ -4,12 +4,12 @@ WORKDIR /app
 # Copy package files and schema first so prisma generate works during install
 COPY modules/backend/package*.json ./modules/backend/
 COPY modules/backend/prisma ./modules/backend/prisma/
-RUN cd modules/backend && npm install && npx prisma generate
-# Now copy the rest of the source
+RUN cd modules/backend && npm install
+# Copy source before generating so the client matches the committed schema
 COPY core/ ./core/
 COPY modules/backend/ ./modules/backend/
 WORKDIR /app/modules/backend
-RUN npm run build
+RUN npx prisma generate && npm run build
 
 FROM node:20-alpine AS runner
 RUN apk add --no-cache openssl
