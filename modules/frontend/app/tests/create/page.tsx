@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
+import { Button, Card, SectionLabel, Input, Textarea, Select } from "@/components/ui";
 import type { QuestionType } from "@core/types";
 
 interface QuestionDraft {
@@ -26,11 +27,11 @@ const EMPTY_QUESTION: QuestionDraft = {
 };
 
 const TYPE_LABELS: Record<QuestionType, string> = {
-  "open-ended": "Open-ended (long text + AI detection)",
-  "short-text": "Short text (single line)",
-  "single-choice": "Single choice (radio)",
-  "multiple-choice": "Multiple choice (checkboxes)",
-  "scale": "Scale (rating)",
+  "open-ended": "Розгорнута відповідь (довгий текст + AI-детекція)",
+  "short-text": "Короткий текст (один рядок)",
+  "single-choice": "Один варіант (радіокнопка)",
+  "multiple-choice": "Декілька варіантів (чекбокси)",
+  "scale": "Шкала (оцінка)",
 };
 
 export default function CreateTestPage() {
@@ -111,59 +112,63 @@ export default function CreateTestPage() {
       });
       router.push(`/tests/${test.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create test");
+      setError(err instanceof Error ? err.message : "Помилка створення тесту");
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-6">Create Test</h1>
+    <div className="page-shell">
+      <div className="page-heading">
+        <SectionLabel as="div" className="mb-1">Новий тест</SectionLabel>
+        <h1 className="page-title">Створення тесту</h1>
+        <p className="page-intro">
+          Зберіть структуру тесту, налаштування проходження і типи відповідей в одному послідовному сценарії.
+        </p>
+      </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+        <div className="mb-4 p-3 border border-red-200 bg-red-50 text-red-700 text-sm">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        {/* Test metadata */}
-        <div className="bg-white border rounded-lg p-4 flex flex-col gap-4">
+        {/* Метадані тесту */}
+        <Card padding="lg" className="flex flex-col gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Title</label>
-            <input
+            <SectionLabel as="div" className="mb-2">Назва</SectionLabel>
+            <Input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Description</label>
-            <textarea
+            <SectionLabel as="div" className="mb-2">Опис</SectionLabel>
+            <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
               rows={2}
-              placeholder="Optional instructions for respondents"
+              placeholder="Необов'язкові інструкції для респондентів"
             />
           </div>
-        </div>
+        </Card>
 
-        {/* Test settings */}
-        <div className="bg-white border rounded-lg p-4 flex flex-col gap-3">
-          <h2 className="font-semibold text-sm text-gray-700">Settings</h2>
+        {/* Налаштування */}
+        <Card padding="lg" className="flex flex-col gap-4">
+          <SectionLabel as="div">Налаштування</SectionLabel>
 
           <label className="flex items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={shuffleQuestions}
               onChange={(e) => setShuffleQuestions(e.target.checked)}
-              className="w-4 h-4 accent-black"
+              className="w-4 h-4 accent-neutral-950"
             />
-            <span className="text-sm">Shuffle question order for each respondent</span>
+            <span className="text-sm text-neutral-700">Перемішувати питання для кожного респондента</span>
           </label>
 
           <label className="flex items-center gap-3 cursor-pointer">
@@ -171,9 +176,9 @@ export default function CreateTestPage() {
               type="checkbox"
               checked={allowMultipleSubmissions}
               onChange={(e) => setAllowMultipleSubmissions(e.target.checked)}
-              className="w-4 h-4 accent-black"
+              className="w-4 h-4 accent-neutral-950"
             />
-            <span className="text-sm">Allow multiple submissions from same respondent</span>
+            <span className="text-sm text-neutral-700">Дозволити кілька відповідей від одного респондента</span>
           </label>
 
           <div className="flex items-center gap-3">
@@ -182,187 +187,175 @@ export default function CreateTestPage() {
                 type="checkbox"
                 checked={timeLimitEnabled}
                 onChange={(e) => setTimeLimitEnabled(e.target.checked)}
-                className="w-4 h-4 accent-black"
+                className="w-4 h-4 accent-neutral-950"
               />
-              <span className="text-sm">Time limit:</span>
+              <span className="text-sm text-neutral-700">Обмеження часу:</span>
             </label>
             {timeLimitEnabled && (
               <div className="flex items-center gap-2">
-                <input
+                <Input
                   type="number"
                   value={timeLimit}
                   onChange={(e) => setTimeLimit(Math.max(1, Number(e.target.value)))}
-                  className="w-20 border rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                  className="w-20 text-center"
                   min={1}
                   max={180}
                 />
-                <span className="text-sm text-gray-500">minutes</span>
+                <span className="text-sm text-neutral-500">хвилин</span>
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
-        {/* Questions */}
+        {/* Питання */}
         <div className="flex flex-col gap-4">
-          <h2 className="font-semibold">Questions</h2>
+          <SectionLabel as="div">Питання</SectionLabel>
 
           {questions.map((question, questionIndex) => (
-            <div key={questionIndex} className="bg-white border rounded-lg p-4 flex flex-col gap-3">
-              {/* Question header */}
+            <Card key={questionIndex} padding="lg" className="flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-gray-500">Q{questionIndex + 1}</span>
+                <SectionLabel as="div">Питання {questionIndex + 1}</SectionLabel>
                 <div className="flex items-center gap-1 ml-auto">
                   <button
                     type="button"
                     onClick={() => moveQuestion(questionIndex, "up")}
                     disabled={questionIndex === 0}
-                    className="p-1 text-gray-400 hover:text-black disabled:opacity-20 disabled:cursor-not-allowed"
-                    title="Move up"
+                    className="p-1 text-neutral-400 hover:text-neutral-950 disabled:opacity-20 disabled:cursor-not-allowed"
+                    title="Вгору"
                   >
-                    ↑
+                    Вгору
                   </button>
                   <button
                     type="button"
                     onClick={() => moveQuestion(questionIndex, "down")}
                     disabled={questionIndex === questions.length - 1}
-                    className="p-1 text-gray-400 hover:text-black disabled:opacity-20 disabled:cursor-not-allowed"
-                    title="Move down"
+                    className="p-1 text-neutral-400 hover:text-neutral-950 disabled:opacity-20 disabled:cursor-not-allowed"
+                    title="Вниз"
                   >
-                    ↓
+                    Вниз
                   </button>
                   {questions.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeQuestion(questionIndex)}
-                      className="p-1 text-gray-400 hover:text-red-500 text-sm ml-1"
+                      className="p-1 text-neutral-400 hover:text-red-500 text-sm ml-1"
                     >
-                      Remove
+                      Видалити
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Question text */}
-              <input
+              <Input
                 type="text"
                 value={question.text}
                 onChange={(e) => updateQuestion(questionIndex, { text: e.target.value })}
-                placeholder="Question text"
-                className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="Текст питання"
                 required
               />
 
-              {/* Description/hint */}
-              <input
+              <Input
                 type="text"
                 value={question.description}
                 onChange={(e) => updateQuestion(questionIndex, { description: e.target.value })}
-                placeholder="Hint / description (optional)"
-                className="w-full border rounded px-3 py-1.5 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="Підказка (необов'язково)"
               />
 
-              {/* Type selector */}
               <div className="flex items-center gap-3 flex-wrap">
-                <select
+                <Select
                   value={question.type}
                   onChange={(e) =>
                     updateQuestion(questionIndex, { type: e.target.value as QuestionType, options: [] })
                   }
-                  className="border rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                  className="flex-1"
                 >
                   {(Object.entries(TYPE_LABELS) as [QuestionType, string][]).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
                   ))}
-                </select>
+                </Select>
 
-                <label className="flex items-center gap-2 text-sm cursor-pointer ml-auto">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
                     type="checkbox"
                     checked={question.required}
                     onChange={(e) => updateQuestion(questionIndex, { required: e.target.checked })}
-                    className="w-3.5 h-3.5 accent-black"
+                    className="w-3.5 h-3.5 accent-neutral-950"
                   />
-                  Required
+                  <span className="text-neutral-600">Обов'язкове</span>
                 </label>
               </div>
 
-              {/* Scale config */}
               {question.type === "scale" && (
                 <div className="flex items-center gap-3 text-sm">
-                  <span className="text-gray-600">Range:</span>
-                  <input
+                  <span className="text-neutral-500">Діапазон:</span>
+                  <Input
                     type="number"
                     value={question.scaleMin}
                     onChange={(e) => updateQuestion(questionIndex, { scaleMin: Number(e.target.value) })}
-                    className="w-16 border rounded px-2 py-1 text-center focus:outline-none focus:ring-2 focus:ring-black"
+                    className="w-16 text-center"
                     min={0}
                     max={question.scaleMax - 1}
                   />
-                  <span className="text-gray-400">to</span>
-                  <input
+                  <span className="text-neutral-400">до</span>
+                  <Input
                     type="number"
                     value={question.scaleMax}
                     onChange={(e) => updateQuestion(questionIndex, { scaleMax: Number(e.target.value) })}
-                    className="w-16 border rounded px-2 py-1 text-center focus:outline-none focus:ring-2 focus:ring-black"
+                    className="w-16 text-center"
                     min={question.scaleMin + 1}
                     max={10}
                   />
-                  <span className="text-gray-400 text-xs">
-                    (preview: {Array.from({ length: question.scaleMax - question.scaleMin + 1 }, (_, i) => question.scaleMin + i).join(" · ")})
+                  <span className="text-neutral-400 text-xs">
+                    ({Array.from({ length: question.scaleMax - question.scaleMin + 1 }, (_, i) => question.scaleMin + i).join(" · ")})
                   </span>
                 </div>
               )}
 
-              {/* Options for choice types */}
               {(question.type === "single-choice" || question.type === "multiple-choice") && (
                 <div className="flex flex-col gap-2">
                   {question.options.map((option, optionIndex) => (
                     <div key={optionIndex} className="flex items-center gap-2">
-                      <div className="w-4 h-4 shrink-0 border rounded-full border-gray-300" />
-                      <input
+                      <div className="h-4 w-4 shrink-0 border border-neutral-300" />
+                      <Input
                         type="text"
                         value={option}
                         onChange={(e) => updateOption(questionIndex, optionIndex, e.target.value)}
-                        placeholder={`Option ${optionIndex + 1}`}
-                        className="flex-1 border rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                        placeholder={`Варіант ${optionIndex + 1}`}
+                        className="flex-1"
                       />
                       <button
                         type="button"
                         onClick={() => removeOption(questionIndex, optionIndex)}
-                        className="text-gray-400 hover:text-red-500 text-sm"
+                        className="text-neutral-400 hover:text-red-500 text-sm"
                       >
-                        ✕
+                        Прибрати
                       </button>
                     </div>
                   ))}
                   <button
                     type="button"
                     onClick={() => addOption(questionIndex)}
-                    className="text-sm text-gray-500 hover:text-black self-start"
+                    className="text-sm text-neutral-500 hover:text-neutral-950 self-start"
                   >
-                    + Add option
+                    Додати варіант
                   </button>
                 </div>
               )}
-            </div>
+            </Card>
           ))}
 
           <button
             type="button"
             onClick={addQuestion}
-            className="py-2 border border-dashed rounded text-gray-600 hover:text-black hover:border-black text-sm transition-colors"
+            className="py-2 border border-dashed border-neutral-300 text-neutral-500 hover:text-neutral-950 hover:border-neutral-950 text-sm transition-colors"
           >
-            + Add question
+            Додати питання
           </button>
         </div>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="py-2 bg-black text-white rounded font-medium disabled:opacity-50"
-        >
-          {isSubmitting ? "Creating..." : "Create Test"}
-        </button>
+        <Button type="submit" variant="primary" disabled={isSubmitting} className="w-full justify-center">
+          {isSubmitting ? "Створення..." : "Створити тест"}
+        </Button>
       </form>
     </div>
   );

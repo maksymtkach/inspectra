@@ -22,49 +22,45 @@ export function Navigation() {
   }
 
   return (
-    <nav className="border-b bg-white px-6 py-3 flex items-center justify-between">
-      <Link href="/" className="font-bold text-lg">
-        AI Detection
+    <nav className="border-b border-neutral-200 bg-white">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 md:px-8 lg:px-10">
+      <Link href="/" className="font-mono text-sm font-bold uppercase tracking-[0.18em] text-neutral-950">
+        Inspectra
       </Link>
-      <div className="flex items-center gap-6 text-sm">
+      <div className="flex items-center gap-5 text-sm md:gap-6">
         {authenticated && (
           <>
             <Link
-              href="/dashboard"
-              className={isActive("/dashboard") ? "font-semibold" : "text-gray-600 hover:text-black"}
-            >
-              Dashboard
-            </Link>
-            <Link
               href="/tests"
-              className={isActive("/tests") ? "font-semibold" : "text-gray-600 hover:text-black"}
+              className={isActive("/tests") ? "text-neutral-950 font-medium" : "text-neutral-500 hover:text-neutral-950"}
             >
-              Tests
+              Тести
             </Link>
             <Link
               href="/detector"
-              className={isActive("/detector") ? "font-semibold" : "text-gray-600 hover:text-black"}
+              className={isActive("/detector") ? "text-neutral-950 font-medium" : "text-neutral-500 hover:text-neutral-950"}
             >
-              Detector
+              Детектор
             </Link>
             <button
               onClick={handleLogout}
-              className="text-gray-600 hover:text-black"
+              className="text-neutral-500 hover:text-neutral-950"
             >
-              Logout
+              Вийти
             </button>
           </>
         )}
         {!authenticated && (
           <>
-            <Link href="/auth/login" className="text-gray-600 hover:text-black">
-              Login
+            <Link href="/auth/login" className="text-neutral-500 hover:text-neutral-950">
+              Увійти
             </Link>
-            <Link href="/auth/register" className="px-3 py-1 bg-black text-white rounded text-sm">
-              Register
+            <Link href="/auth/register" className="border border-neutral-950 bg-neutral-950 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800">
+              Зареєструватися
             </Link>
           </>
         )}
+      </div>
       </div>
     </nav>
   );

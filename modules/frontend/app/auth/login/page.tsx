@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
 import { saveAuthSession } from "@/lib/auth-token";
+import { Button, Input, SectionLabel } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,59 +22,57 @@ export default function LoginPage() {
     try {
       const token = await ApiClient.auth.login(email, password);
       saveAuthSession(token.accessToken, token.userId);
-      router.push("/dashboard");
+      router.push("/tests");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof Error ? err.message : "Помилка входу");
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-56px)] items-center justify-center px-4">
-      <div className="w-full max-w-sm bg-white p-8 border rounded-lg shadow-sm">
-        <h1 className="text-2xl font-bold mb-6">Login</h1>
+    <div className="page-shell flex min-h-[calc(100vh-56px)] items-center justify-center">
+      <div className="w-full max-w-md border border-neutral-200 bg-white p-8 md:p-10">
+        <SectionLabel as="div" className="mb-1">Inspectra</SectionLabel>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-neutral-950">Вхід</h1>
+        <p className="mt-3 text-sm leading-7 text-neutral-600">
+          Увійдіть у платформу, щоб перейти безпосередньо до тестів і керування відповідями.
+        </p>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+          <div className="mb-4 p-3 border border-red-200 bg-red-50 text-red-700 text-sm">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="flex flex-col gap-4">
+        <form onSubmit={handleLogin} className="mt-8 flex flex-col gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
-            <input
+            <SectionLabel as="div" className="mb-2">Email</SectionLabel>
+            <Input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Password</label>
-            <input
+            <SectionLabel as="div" className="mb-2">Пароль</SectionLabel>
+            <Input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
               required
             />
           </div>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2 bg-black text-white rounded font-medium disabled:opacity-50"
-          >
-            {isSubmitting ? "Logging in..." : "Login"}
-          </button>
+          <Button type="submit" variant="primary" disabled={isSubmitting} className="w-full justify-center">
+            {isSubmitting ? "Виконується вхід..." : "Увійти"}
+          </Button>
         </form>
 
-        <p className="mt-4 text-sm text-center text-gray-600">
-          No account?{" "}
-          <Link href="/auth/register" className="underline text-black">
-            Register
+        <p className="mt-5 text-sm text-center text-neutral-500">
+          Немає акаунту?{" "}
+          <Link href="/auth/register" className="underline text-neutral-950">
+            Зареєструватися
           </Link>
         </p>
       </div>

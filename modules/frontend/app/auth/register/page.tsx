@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
+import { Button, Input, SectionLabel } from "@/components/ui";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,69 +23,66 @@ export default function RegisterPage() {
       await ApiClient.auth.register(name, email, password);
       router.push("/auth/login");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(err instanceof Error ? err.message : "Помилка реєстрації");
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-56px)] items-center justify-center px-4">
-      <div className="w-full max-w-sm bg-white p-8 border rounded-lg shadow-sm">
-        <h1 className="text-2xl font-bold mb-6">Create account</h1>
+    <div className="page-shell flex min-h-[calc(100vh-56px)] items-center justify-center">
+      <div className="w-full max-w-md border border-neutral-200 bg-white p-8 md:p-10">
+        <SectionLabel as="div" className="mb-1">Inspectra</SectionLabel>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-neutral-950">Реєстрація</h1>
+        <p className="mt-3 text-sm leading-7 text-neutral-600">
+          Створіть акаунт, щоб працювати з тестами, відповідями та перевіркою тексту в одному середовищі.
+        </p>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+          <div className="mb-4 p-3 border border-red-200 bg-red-50 text-red-700 text-sm">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleRegister} className="flex flex-col gap-4">
+        <form onSubmit={handleRegister} className="mt-8 flex flex-col gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Name</label>
-            <input
+            <SectionLabel as="div" className="mb-2">Ім'я</SectionLabel>
+            <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
-            <input
+            <SectionLabel as="div" className="mb-2">Email</SectionLabel>
+            <Input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Password</label>
-            <input
+            <SectionLabel as="div" className="mb-2">Пароль</SectionLabel>
+            <Input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
               minLength={8}
               required
             />
-            <p className="mt-1 text-xs text-gray-500">Minimum 8 characters</p>
+            <p className="mt-1 text-xs text-neutral-400">Мінімум 8 символів</p>
           </div>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2 bg-black text-white rounded font-medium disabled:opacity-50"
-          >
-            {isSubmitting ? "Creating account..." : "Register"}
-          </button>
+          <Button type="submit" variant="primary" disabled={isSubmitting} className="w-full justify-center">
+            {isSubmitting ? "Триває реєстрація..." : "Зареєструватися"}
+          </Button>
         </form>
 
-        <p className="mt-4 text-sm text-center text-gray-600">
-          Already have an account?{" "}
-          <Link href="/auth/login" className="underline text-black">
-            Login
+        <p className="mt-5 text-sm text-center text-neutral-500">
+          Вже є акаунт?{" "}
+          <Link href="/auth/login" className="underline text-neutral-950">
+            Увійти
           </Link>
         </p>
       </div>

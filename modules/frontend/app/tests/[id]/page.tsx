@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
+import { Button, Card, Input, SectionLabel, Textarea } from "@/components/ui";
 import type { Test, TestSubmission, Question, TypingEvent, QuestionTypingHistory } from "@core/types";
 
 type AnswerMap = Record<string, string>;
@@ -33,17 +34,17 @@ function ScaleInput({ question, value, onChange }: {
             key={n}
             type="button"
             onClick={() => onChange(String(n))}
-            className={`w-10 h-10 rounded border text-sm font-medium transition-colors ${
+            className={`w-10 h-10 border text-sm font-medium transition-colors ${
               value === String(n)
-                ? "bg-black text-white border-black"
-                : "border-gray-300 hover:border-gray-500"
+                ? "bg-neutral-950 text-white border-neutral-950"
+                : "border-neutral-300 text-neutral-700 hover:border-neutral-600"
             }`}
           >
             {n}
           </button>
         ))}
       </div>
-      <div className="flex justify-between text-xs text-gray-400 px-1">
+      <div className="flex justify-between text-xs text-neutral-400 px-1">
         <span>{min}</span>
         <span>{max}</span>
       </div>
@@ -77,7 +78,7 @@ function Timer({ seconds, onExpire }: { seconds: number; onExpire: () => void })
   const isLow = remaining < 60;
 
   return (
-    <div className={`font-mono text-sm px-3 py-1.5 rounded border ${isLow ? "bg-red-50 border-red-200 text-red-600" : "bg-gray-50 border-gray-200 text-gray-600"}`}>
+    <div className={`font-mono text-sm px-3 py-1.5 border ${isLow ? "bg-red-50 border-red-200 text-red-600" : "bg-neutral-50 border-neutral-200 text-neutral-600"}`}>
       {String(minutes).padStart(2, "0")}:{String(secs).padStart(2, "0")}
     </div>
   );
@@ -163,7 +164,7 @@ export default function TestPage() {
         questions.forEach((q) => { initialAnswers[q.id] = ""; });
         setAnswers(initialAnswers);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load test"))
+      .catch((err) => setError(err instanceof Error ? err.message : "Не вдалося завантажити тест"))
       .finally(() => setIsLoading(false));
   }, [testId]);
 
@@ -185,7 +186,7 @@ export default function TestPage() {
       });
       setSubmission(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Submission failed");
+      setError(err instanceof Error ? err.message : "Не вдалося надіслати відповіді");
     } finally {
       setIsSubmitting(false);
     }
@@ -204,42 +205,43 @@ export default function TestPage() {
     handleAnswerChange(questionId, next.join(","));
   }
 
-  if (isLoading) return <div className="p-8 text-gray-500">Loading test...</div>;
-  if (!test) return <div className="p-8 text-red-500">{error || "Test not found"}</div>;
+  if (isLoading) return <div className="p-8 text-sm text-neutral-400">Завантаження тесту...</div>;
+  if (!test) return <div className="p-8 text-sm text-red-500">{error || "Тест не знайдено"}</div>;
 
   if (submission) {
     return (
-      <div className="max-w-2xl mx-auto p-8">
-        <h1 className="text-2xl font-bold mb-1">{test.title}</h1>
-        <p className="text-green-600 font-medium mb-6">Submitted successfully</p>
+      <div className="page-shell">
+        <div className="page-heading">
+          <SectionLabel as="div" className="mb-1">Тест завершено</SectionLabel>
+          <h1 className="page-title">{test.title}</h1>
+          <p className="mt-3 text-sm font-medium text-green-600">Відповіді успішно надіслано</p>
+        </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           {submission.answers.map((answer) => {
             const question = test.questions.find((q) => q.id === answer.questionId);
             const detection = answer.aiDetectionResult;
 
             return (
-              <div key={answer.id} className="bg-white border rounded-lg p-4">
-                <p className="font-medium mb-2 text-sm text-gray-700">{question?.text}</p>
-                <p className="text-gray-800 mb-3 whitespace-pre-wrap">{answer.value || "—"}</p>
+              <Card key={answer.id} padding="lg">
+                <p className="text-xs font-mono uppercase tracking-wider text-neutral-500 mb-2">{question?.text}</p>
+                <p className="text-sm text-neutral-800 mb-3 whitespace-pre-wrap">{answer.value || "—"}</p>
 
                 {detection && (
-                  <div
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
+                  <span
+                    className={`inline-flex items-center gap-2 px-2 py-1 text-xs font-medium border ${
                       detection.label === "ai"
-                        ? "bg-red-50 text-red-700 border border-red-200"
+                        ? "bg-red-50 text-red-700 border-red-200"
                         : detection.label === "uncertain"
-                        ? "bg-yellow-50 text-yellow-700 border border-yellow-200"
-                        : "bg-green-50 text-green-700 border border-green-200"
+                        ? "bg-yellow-50 text-yellow-700 border-yellow-200"
+                        : "bg-green-50 text-green-700 border-green-200"
                     }`}
                   >
                     <span className="capitalize">{detection.label}</span>
-                    <span className="opacity-75">
-                      {(detection.probability * 100).toFixed(1)}% AI probability
-                    </span>
-                  </div>
+                    <span className="opacity-75">{(detection.probability * 100).toFixed(1)}% ШІ</span>
+                  </span>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
@@ -248,9 +250,13 @@ export default function TestPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
-      <div className="flex items-start justify-between gap-4 mb-1">
-        <h1 className="text-2xl font-bold">{test.title}</h1>
+    <div className="page-shell">
+      <div className="page-heading">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <SectionLabel as="div" className="mb-1">Проходження тесту</SectionLabel>
+          <h1 className="page-title">{test.title}</h1>
+        </div>
         {test.timeLimit && !expired && (
           <Timer
             seconds={test.timeLimit * 60}
@@ -261,59 +267,55 @@ export default function TestPage() {
           />
         )}
       </div>
-      {test.description && <p className="text-gray-500 mb-1">{test.description}</p>}
+      {test.description && <p className="page-intro">{test.description}</p>}
 
       {expired && (
-        <p className="text-red-500 text-sm mb-4">Time is up — your answers were submitted automatically.</p>
+        <p className="mt-4 text-sm text-red-500">Час вичерпано. Відповіді надіслано автоматично.</p>
       )}
 
-      <p className="text-xs text-gray-400 mb-6">
-        {test.questions.length} question{test.questions.length !== 1 ? "s" : ""}
-        {test.timeLimit ? ` · ${test.timeLimit} min` : ""}
+      <p className="mt-4 font-mono text-xs text-neutral-400 uppercase tracking-wider">
+        {test.questions.length} {test.questions.length === 1 ? "питання" : test.questions.length >= 2 && test.questions.length <= 4 ? "питання" : "питань"}
+        {test.timeLimit ? ` · ${test.timeLimit} хв` : ""}
       </p>
+      </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+        <div className="mb-4 p-3 border border-red-200 bg-red-50 text-red-700 text-sm">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         {displayedQuestions.map((question, index) => (
-          <div key={question.id} className="bg-white border rounded-lg p-4">
-            <div className="flex items-start justify-between gap-2 mb-1">
-              <p className="font-medium">
-                {index + 1}. {question.text}
-                {!question.required && (
-                  <span className="ml-2 text-xs font-normal text-gray-400">(optional)</span>
-                )}
-              </p>
-            </div>
+          <Card key={question.id} padding="lg">
+            <p className="mb-1 text-lg font-medium tracking-[-0.02em] text-neutral-950">
+              {index + 1}. {question.text}
+              {!question.required && (
+                <span className="ml-2 text-xs font-normal text-neutral-400">(необов'язково)</span>
+              )}
+            </p>
             {question.description && (
-              <p className="text-sm text-gray-500 mb-3">{question.description}</p>
+              <p className="text-sm text-neutral-500 mb-3">{question.description}</p>
             )}
-
             {!question.description && <div className="mb-3" />}
 
             {(question.type === "open-ended" || question.type === "short-text") && (
               question.type === "open-ended" ? (
-                <textarea
+                <Textarea
                   value={answers[question.id] ?? ""}
                   onChange={(e) => handleAnswerChange(question.id, e.target.value)}
                   onPaste={() => typing.onPaste(question.id)}
-                  rows={4}
-                  className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
-                  placeholder="Your answer..."
+                  rows={5}
+                  placeholder="Ваша відповідь..."
                   required={question.required}
                 />
               ) : (
-                <input
+                <Input
                   type="text"
                   value={answers[question.id] ?? ""}
                   onChange={(e) => handleAnswerChange(question.id, e.target.value)}
                   onPaste={() => typing.onPaste(question.id)}
-                  className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
-                  placeholder="Your answer..."
+                  placeholder="Ваша відповідь..."
                   required={question.required}
                 />
               )
@@ -343,7 +345,7 @@ export default function TestPage() {
             {question.type === "single-choice" && question.options && (
               <div className="flex flex-col gap-2">
                 {question.options.map((option) => (
-                  <label key={option} className="flex items-center gap-2 cursor-pointer">
+                  <label key={option} className="flex items-center gap-2 cursor-pointer text-sm text-neutral-700">
                     <input
                       type="radio"
                       name={question.id}
@@ -363,7 +365,7 @@ export default function TestPage() {
                 {question.options.map((option) => {
                   const selected = (answers[question.id] ?? "").split(",").filter(Boolean);
                   return (
-                    <label key={option} className="flex items-center gap-2 cursor-pointer">
+                    <label key={option} className="flex items-center gap-2 cursor-pointer text-sm text-neutral-700">
                       <input
                         type="checkbox"
                         value={option}
@@ -376,16 +378,12 @@ export default function TestPage() {
                 })}
               </div>
             )}
-          </div>
+          </Card>
         ))}
 
-        <button
-          type="submit"
-          disabled={isSubmitting || expired}
-          className="py-2 bg-black text-white rounded font-medium disabled:opacity-50"
-        >
-          {isSubmitting ? "Submitting..." : "Submit"}
-        </button>
+        <Button type="submit" variant="primary" disabled={isSubmitting || expired} className="w-full justify-center">
+          {isSubmitting ? "Надсилання..." : "Надіслати відповіді"}
+        </Button>
       </form>
     </div>
   );

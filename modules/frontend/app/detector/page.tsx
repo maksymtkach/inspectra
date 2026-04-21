@@ -15,11 +15,11 @@ const MODEL_ORDER = [
 ];
 
 const MODEL_LABELS: Record<string, string> = {
-  human_vs_all_ai: "TF-IDF wide",
-  human_vs_gemini_generation: "Gemini detector",
-  human_vs_gpt_generation: "GPT detector",
-  human_vs_gemini_paraphrase: "Paraphrase detector",
-  human_vs_gemini_humanized: "Humanized detector",
+  human_vs_all_ai: "Широка TF-IDF модель",
+  human_vs_gemini_generation: "Детектор Gemini",
+  human_vs_gpt_generation: "Детектор GPT",
+  human_vs_gemini_paraphrase: "Детектор перефразування",
+  human_vs_gemini_humanized: "Детектор humanized-версій",
 };
 
 const HUMAN_SIGNAL_LABELS: Record<string, string> = {
@@ -47,11 +47,11 @@ function getVerdictAccent(result: AiDetectionResult | null) {
 }
 
 function getVerdictLabel(result: AiDetectionResult | null) {
-  if (!result) return "Ready";
+  if (!result) return "Готово";
   if (isShortText(result)) return "?";
-  if (result.label === "ai") return "AI";
-  if (result.label === "human") return "Human";
-  return "Uncertain";
+  if (result.label === "ai") return "ШІ";
+  if (result.label === "human") return "Людина";
+  return "Невизначено";
 }
 
 function isShortText(result: AiDetectionResult | null) {
@@ -127,9 +127,9 @@ function getExplanation(result: AiDetectionResult | null) {
 }
 
 function getModelVerdictText(label: AiLabel) {
-  if (label === "ai") return "AI";
-  if (label === "human") return "Human";
-  return "Uncertain";
+  if (label === "ai") return "ШІ";
+  if (label === "human") return "Людина";
+  return "Невизначено";
 }
 
 function formatSignalList(signals: string[]) {
@@ -327,17 +327,20 @@ export default function DetectorPage() {
 
   return (
     <main className="min-h-[calc(100vh-64px)] bg-[#fbfbfa] text-[#111111]">
-      <div className="mx-auto max-w-[1500px] px-5 py-5 md:px-7 xl:px-10">
-        <header className="mb-5">
+      <div className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-10 lg:px-10 lg:py-12">
+        <header className="mb-8 md:mb-10">
           <div className="font-mono text-xs uppercase tracking-[0.18em] text-neutral-500">
-            Дослідницький інструмент / AI text detection
+            Inspectra / аналіз тексту
           </div>
-          <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.02em]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] md:text-4xl">
             Аналіз походження тексту
           </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-neutral-600">
+            Перевіряйте окремі тексти на ознаки ШІ-генерації й отримуйте зрозумілий висновок разом із технічними сигналами моделей.
+          </p>
         </header>
 
-        <div className="grid gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_430px] min-[900px]:items-start">
+        <div className="grid gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_400px] min-[900px]:items-start">
           <section className={result ? "order-2 min-[900px]:order-1" : "order-1"}>
             <form onSubmit={handleDetect}>
               <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

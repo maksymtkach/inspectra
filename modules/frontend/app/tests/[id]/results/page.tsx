@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiClient } from "@/lib/api-client";
 import { isAuthenticated } from "@/lib/auth-token";
+import { Card, SectionLabel, Badge } from "@/components/ui";
 import type { Test, TestSubmission, Question, QuestionTypingHistory } from "@core/types";
 
 interface ResultsData {
@@ -31,22 +32,6 @@ function formatDuration(ms: number) {
   return rem > 0 ? `${m} хв ${rem} с` : `${m} хв`;
 }
 
-function AiBadge({ probability, label }: { probability: number; label: string }) {
-  const colors =
-    label === "ai"
-      ? "bg-red-50 text-red-700 border-red-200"
-      : label === "uncertain"
-      ? "bg-yellow-50 text-yellow-700 border-yellow-200"
-      : "bg-green-50 text-green-700 border-green-200";
-
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${colors}`}>
-      <span className="capitalize">{label}</span>
-      <span className="opacity-75">{(probability * 100).toFixed(0)}%</span>
-    </span>
-  );
-}
-
 // ─── Typing History ────────────────────────────────────────────────────────────
 
 function typingStats(history: QuestionTypingHistory) {
@@ -59,7 +44,6 @@ function typingStats(history: QuestionTypingHistory) {
     .filter((e) => e.delta > 0)
     .reduce((s, e) => s + e.delta, 0);
 
-  // Estimate WPM from typed chars only (avg 5 chars/word)
   const typedChars = typeEvents.reduce((s, e) => s + e.delta, 0);
   const typingMinutes = history.totalMs / 60000;
   const wpm = typingMinutes > 0 ? Math.round(typedChars / 5 / typingMinutes) : 0;
@@ -80,24 +64,19 @@ function TypingTimeline({ history }: { history: QuestionTypingHistory }) {
 
   if (history.events.length === 0 || history.totalMs === 0) return null;
 
-  // Build bucket colors
   const buckets: Array<"type" | "paste" | "delete" | "idle"> = Array(BUCKETS).fill("idle");
   history.events.forEach((event) => {
-    const idx = Math.min(
-      BUCKETS - 1,
-      Math.floor((event.t / history.totalMs) * BUCKETS)
-    );
-    // paste takes priority, then delete, then type
+    const idx = Math.min(BUCKETS - 1, Math.floor((event.t / history.totalMs) * BUCKETS));
     if (buckets[idx] === "idle" || event.type === "paste") {
       buckets[idx] = event.type;
     }
   });
 
   const COLOR: Record<string, string> = {
-    idle: "bg-gray-100",
+    idle: "bg-neutral-100",
     type: "bg-green-400",
     paste: "bg-orange-400",
-    delete: "bg-gray-300",
+    delete: "bg-neutral-300",
   };
 
   const isPasteHeavy = stats.pasteRatio > 0.8;
@@ -105,34 +84,30 @@ function TypingTimeline({ history }: { history: QuestionTypingHistory }) {
 
   return (
     <div className="mt-3">
-      {/* Timeline bar */}
-      <div className="flex gap-px h-5 rounded overflow-hidden" title="Хронологія вводу">
+      <div className="flex gap-px h-5 overflow-hidden" title="Хронологія вводу">
         {buckets.map((type, i) => (
           <div key={i} className={`flex-1 ${COLOR[type]}`} />
         ))}
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-4 mt-1.5 text-xs text-gray-400">
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-green-400 inline-block" /> друк</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-orange-400 inline-block" /> вставка</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-gray-300 inline-block" /> видалення</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-gray-100 border inline-block" /> пауза</span>
+      <div className="flex items-center gap-4 mt-1.5 text-xs text-neutral-400">
+        <span className="flex items-center gap-1"><span className="w-2 h-2 bg-green-400 inline-block" /> друк</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 bg-orange-400 inline-block" /> вставка</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 bg-neutral-300 inline-block" /> видалення</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 bg-neutral-100 border inline-block" /> пауза</span>
       </div>
 
-      {/* Stats row */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-500">
-        <span>⏱ {formatDuration(stats.totalMs)}</span>
-        {stats.wpm > 0 && <span>⌨️ ~{stats.wpm} WPM (тільки друк)</span>}
-        {stats.deleteCount > 0 && <span>⌫ {stats.deleteCount} виправлень</span>}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-neutral-500">
+        <span>Час: {formatDuration(stats.totalMs)}</span>
+        {stats.wpm > 0 && <span>Швидкість: ~{stats.wpm} слів/хв (лише друк)</span>}
+        {stats.deleteCount > 0 && <span>Виправлення: {stats.deleteCount}</span>}
         {stats.pasteCount > 0 && (
-          <span className={stats.pasteCount > 0 ? "text-orange-600 font-medium" : ""}>
-            📋 {stats.pasteCount} вставок ({Math.round(stats.pasteRatio * 100)}% тексту)
+          <span className="text-orange-600 font-medium">
+            Вставки: {stats.pasteCount} ({Math.round(stats.pasteRatio * 100)}% тексту)
           </span>
         )}
       </div>
 
-      {/* Warning flags */}
       {isSinglePaste && (
         <div className="mt-2 text-xs border-l-2 border-orange-400 pl-2 text-orange-700">
           Весь текст вставлено за одну операцію — можлива підготовка поза формою.
@@ -144,7 +119,7 @@ function TypingTimeline({ history }: { history: QuestionTypingHistory }) {
         </div>
       )}
       {stats.deleteCount === 0 && stats.totalMs > 5000 && stats.pasteRatio < 0.5 && (
-        <div className="mt-2 text-xs border-l-2 border-gray-300 pl-2 text-gray-500">
+        <div className="mt-2 text-xs border-l-2 border-neutral-300 pl-2 text-neutral-500">
           Жодних виправлень — нетипово для живого набору.
         </div>
       )}
@@ -173,57 +148,63 @@ function SubmissionCard({ submission, questions, index }: {
   );
 
   return (
-    <div className="bg-white border rounded-lg overflow-hidden">
+    <Card padding="none" className="overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
-        className="w-full text-left px-4 py-3 flex items-center justify-between gap-4 hover:bg-gray-50 transition-colors"
+        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-neutral-50"
       >
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-sm font-medium text-gray-500">#{index + 1}</span>
-          <span className="text-sm text-gray-600">{formatDate(submission.submittedAt)}</span>
+          <SectionLabel as="div">#{index + 1}</SectionLabel>
+          <span className="text-sm text-neutral-600">{formatDate(submission.submittedAt)}</span>
           {submission.respondentId && (
-            <span className="text-xs px-1.5 py-0.5 bg-gray-100 rounded text-gray-500">authenticated</span>
+            <Badge variant="neutral">авторизований користувач</Badge>
           )}
           {hasPaste && (
-            <span className="text-xs px-1.5 py-0.5 bg-orange-50 border border-orange-200 rounded text-orange-600">
-              📋 вставка
-            </span>
+            <Badge variant="paste">є вставка</Badge>
           )}
           {hasTypingData && !hasPaste && (
-            <span className="text-xs px-1.5 py-0.5 bg-green-50 border border-green-200 rounded text-green-600">
-              ⌨️ набрано
-            </span>
+            <Badge variant="success">набрано вручну</Badge>
           )}
         </div>
         <div className="flex items-center gap-3">
           {openEndedAnswers.length > 0 && (
-            <span className="text-xs text-gray-500">
-              {aiCount}/{openEndedAnswers.length} AI
-            </span>
+            <SectionLabel as="div">{aiCount}/{openEndedAnswers.length} позначено як ШІ</SectionLabel>
           )}
-          <span className="text-gray-400 text-sm">{expanded ? "▲" : "▼"}</span>
+          <span className="text-neutral-400 text-sm">{expanded ? "Згорнути" : "Розгорнути"}</span>
         </div>
       </button>
 
       {expanded && (
-        <div className="border-t px-4 py-3 flex flex-col gap-5">
+        <div className="flex flex-col gap-5 border-t border-neutral-200 px-5 py-4">
           {submission.answers.map((answer) => {
             const question = questions.find((q) => q.id === answer.questionId);
             if (!question) return null;
 
             return (
               <div key={answer.id}>
-                <p className="text-xs font-medium text-gray-500 mb-1">{question.text}</p>
-                <p className="text-sm text-gray-800 whitespace-pre-wrap mb-2">
-                  {answer.value || <span className="text-gray-400 italic">—</span>}
+                <SectionLabel as="div" className="mb-1">{question.text}</SectionLabel>
+                <p className="text-sm text-neutral-800 whitespace-pre-wrap mb-2">
+                  {answer.value || <span className="text-neutral-400 italic">—</span>}
                 </p>
 
                 {answer.aiDetectionResult && (
-                  <AiBadge
-                    probability={answer.aiDetectionResult.probability}
-                    label={answer.aiDetectionResult.label}
-                  />
+                  <Badge
+                    variant={
+                      answer.aiDetectionResult.label === "ai" ? "ai"
+                      : answer.aiDetectionResult.label === "uncertain" ? "uncertain"
+                      : "human"
+                    }
+                  >
+                    <span className="capitalize">
+                      {answer.aiDetectionResult.label === "ai"
+                        ? "ШІ"
+                        : answer.aiDetectionResult.label === "human"
+                          ? "Людина"
+                          : "Невизначено"}
+                    </span>
+                    <span className="opacity-75 ml-1">{(answer.aiDetectionResult.probability * 100).toFixed(0)}%</span>
+                  </Badge>
                 )}
 
                 {answer.typingHistory && (
@@ -234,7 +215,7 @@ function SubmissionCard({ submission, questions, index }: {
           })}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -258,12 +239,12 @@ export default function ResultsPage() {
     ApiClient.tests
       .getSubmissions(testId)
       .then(setData)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load results"))
+      .catch((err) => setError(err instanceof Error ? err.message : "Не вдалося завантажити результати"))
       .finally(() => setIsLoading(false));
   }, [testId, router]);
 
-  if (isLoading) return <div className="p-8 text-gray-500">Loading results...</div>;
-  if (error) return <div className="p-8 text-red-500">{error}</div>;
+  if (isLoading) return <div className="p-8 text-sm text-neutral-400">Завантаження результатів...</div>;
+  if (error) return <div className="p-8 text-sm text-red-500">{error}</div>;
   if (!data) return null;
 
   const { test, submissions } = data;
@@ -282,49 +263,50 @@ export default function ResultsPage() {
   ).length;
 
   return (
-    <div className="max-w-3xl mx-auto p-8">
-      <div className="flex items-center gap-3 mb-1">
-        <Link href="/tests" className="text-sm text-gray-400 hover:text-black">← My tests</Link>
+    <div className="page-shell">
+      <Link href="/tests" className="text-sm text-neutral-400 hover:text-neutral-950">← До тестів</Link>
+
+      <div className="page-heading mt-4">
+        <SectionLabel as="div" className="mb-1">Результати</SectionLabel>
+        <h1 className="page-title">{test.title}</h1>
+        <p className="mt-3 font-mono text-xs uppercase tracking-wider text-neutral-400">
+          {test.questions.length} {test.questions.length === 1 ? "питання" : test.questions.length >= 2 && test.questions.length <= 4 ? "питання" : "питань"}
+          {test.timeLimit ? ` · ліміт ${test.timeLimit} хв` : ""}
+        </p>
       </div>
 
-      <h1 className="text-2xl font-bold mt-3 mb-1">{test.title} — Results</h1>
-      <p className="text-sm text-gray-500 mb-6">
-        {test.questions.length} question{test.questions.length !== 1 ? "s" : ""}
-        {test.timeLimit ? ` · ${test.timeLimit} min limit` : ""}
-      </p>
-
       {/* Summary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <div className="bg-white border rounded-lg p-4">
-          <p className="text-2xl font-bold">{submissions.length}</p>
-          <p className="text-sm text-gray-500 mt-0.5">submissions</p>
-        </div>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Card padding="lg">
+          <p className="text-2xl font-bold text-neutral-950">{submissions.length}</p>
+          <SectionLabel as="div" className="mt-1">усі відповіді</SectionLabel>
+        </Card>
         {openEndedAnswers.length > 0 && (
           <>
-            <div className="bg-white border rounded-lg p-4">
+            <Card padding="lg">
               <p className="text-2xl font-bold text-red-600">{aiCount}</p>
-              <p className="text-sm text-gray-500 mt-0.5">AI-flagged</p>
-            </div>
-            <div className="bg-white border rounded-lg p-4">
+              <SectionLabel as="div" className="mt-1">позначено як ШІ</SectionLabel>
+            </Card>
+            <Card padding="lg">
               <p className="text-2xl font-bold text-yellow-600">{uncertainCount}</p>
-              <p className="text-sm text-gray-500 mt-0.5">uncertain</p>
-            </div>
+              <SectionLabel as="div" className="mt-1">невизначені</SectionLabel>
+            </Card>
           </>
         )}
         {pasteSubmissions > 0 && (
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+          <Card padding="lg" className="border-orange-200 bg-orange-50">
             <p className="text-2xl font-bold text-orange-600">{pasteSubmissions}</p>
-            <p className="text-sm text-orange-700 mt-0.5">з вставкою тексту</p>
-          </div>
+            <SectionLabel as="div" className="mt-1 text-orange-500">з вставкою</SectionLabel>
+          </Card>
         )}
       </div>
 
       {submissions.length === 0 ? (
-        <div className="text-center py-16 text-gray-500">
-          <p>No submissions yet.</p>
+        <div className="text-center py-16 text-neutral-400">
+          <p className="text-sm">Відповідей ще немає.</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {submissions.map((submission, index) => (
             <SubmissionCard
               key={submission.id}

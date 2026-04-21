@@ -1,3 +1,49 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  * {
+    border-radius: 0;
+  }
+
+  body {
+    background-color: #fbfbfa;
+    color: #111111;
+  }
+
+  ::selection {
+    background: #111111;
+    color: #fbfbfa;
+  }
+}
+
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10 lg:px-10 lg:py-12;
+  }
+
+  .page-heading {
+    @apply mb-8 md:mb-10;
+  }
+
+  .page-title {
+    @apply text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-4xl;
+  }
+
+  .page-intro {
+    @apply mt-3 max-w-2xl text-sm leading-7 text-neutral-600;
+  }
+
+  .surface-primary {
+    @apply border border-[#9e8d72] bg-[#9e8d72] text-white transition-colors hover:bg-[#8e7b60];
+  }
+
+  .surface-secondary {
+    @apply border border-[#c9bea9] bg-[#f7f3ea] text-neutral-950 transition-colors hover:border-[#9e8d72];
+  }
+}
