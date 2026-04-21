@@ -249,6 +249,7 @@ function TechnicalDetails({ result }: { result: AiDetectionResult | null }) {
 function ChunkSummary({ result }: { result: AiDetectionResult | null }) {
   const chunks = result?.chunks ?? [];
   if (chunks.length === 0) return null;
+  const isMultiChunk = chunks.length > 1;
 
   return (
     <div className="mt-5 border-t border-neutral-200 pt-4">
@@ -256,21 +257,27 @@ function ChunkSummary({ result }: { result: AiDetectionResult | null }) {
         Фрагменти
       </h3>
       <div className="mt-3 space-y-1.5">
-        {chunks.slice(0, 6).map((chunk) => (
-          <div
-            key={chunk.index}
-            className="grid grid-cols-[34px_1fr_auto] gap-3 text-xs leading-5"
-          >
-            <span className="font-mono text-neutral-400">{chunk.index + 1}</span>
-            <span className="truncate text-neutral-600">
-              {chunk.disagreement ? "конфлікт моделей" : "узгоджено"}
-              {chunk.style_notes.length > 0
-                ? `; ${chunk.style_notes.map(translateNote).join("; ")}`
-                : ""}
-            </span>
-            <span className="font-mono text-neutral-950">{chunk.ensemble.toFixed(2)}</span>
-          </div>
-        ))}
+        {chunks.slice(0, 6).map((chunk) => {
+          const statusLabel = isMultiChunk
+            ? chunk.disagreement ? "конфлікт моделей" : "узгоджено"
+            : chunk.disagreement ? "RoBERTa ↔ TF-IDF розходяться" : null;
+
+          return (
+            <div
+              key={chunk.index}
+              className="grid grid-cols-[34px_1fr_auto] gap-3 text-xs leading-5"
+            >
+              <span className="font-mono text-neutral-400">{chunk.index + 1}</span>
+              <span className="truncate text-neutral-600">
+                {[
+                  statusLabel,
+                  ...chunk.style_notes.map(translateNote),
+                ].filter(Boolean).join("; ") || "—"}
+              </span>
+              <span className="font-mono text-neutral-950">{chunk.ensemble.toFixed(2)}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -303,6 +310,12 @@ export default function DetectorPage() {
   const chunkCount = result?.analysis?.chunk_count ?? result?.chunks?.length ?? 0;
   const accent = getVerdictAccent(result);
 
+  function pluralChunks(n: number) {
+    if (n === 1) return "1 фрагмент";
+    if (n >= 2 && n <= 4) return `${n} фрагменти`;
+    return `${n} фрагментів`;
+  }
+
   return (
     <main className="min-h-[calc(100vh-64px)] bg-[#fbfbfa] text-[#111111]">
       <div className="mx-auto max-w-[1500px] px-5 py-5 md:px-7 xl:px-10">
@@ -324,7 +337,7 @@ export default function DetectorPage() {
                     Текст
                   </label>
                   <div className="mt-2 font-mono text-xs text-neutral-500">
-                    {wordCount} слів · {chunkCount} фрагментів ·{" "}
+                    {wordCount} слів · {chunkCount > 0 ? pluralChunks(chunkCount) : "0 фрагментів"} ·{" "}
                     {isLoading
                       ? "обробка"
                       : result
@@ -383,6 +396,19 @@ export default function DetectorPage() {
               <div className="mt-1 text-sm text-neutral-500">{getConfidenceText(result)}</div>
 
               <Scale score={score} accent={accent} />
+
+              {result?.warnings && result.warnings.length > 0 && (
+                <div className="mt-4 space-y-1.5">
+                  {result.warnings.map((warning, i) => (
+                    <div
+                      key={i}
+                      className="border-l-2 border-[#B0893B] pl-3 font-mono text-[11px] leading-5 text-neutral-600"
+                    >
+                      {warning}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-4 border-t border-neutral-200 pt-3 text-sm leading-6 text-neutral-700">
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
