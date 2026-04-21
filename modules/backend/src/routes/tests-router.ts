@@ -42,6 +42,45 @@ router.get("/:id", async (request: Request, response: Response) => {
   }
 });
 
+// PATCH /tests/:id — requires auth, owner only
+router.patch("/:id", requireAuth, async (request: Request, response: Response) => {
+  try {
+    const userId = (request as AuthenticatedRequest).userId;
+    const test = await testService.updateTest(request.params.id, userId, request.body);
+    response.status(200).json(test);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to update test";
+    const status = message === "Forbidden" ? 403 : message === "Test not found" ? 404 : 400;
+    response.status(status).json({ error: message });
+  }
+});
+
+// DELETE /tests/:id — requires auth, owner only
+router.delete("/:id", requireAuth, async (request: Request, response: Response) => {
+  try {
+    const userId = (request as AuthenticatedRequest).userId;
+    await testService.deleteTest(request.params.id, userId);
+    response.status(204).send();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to delete test";
+    const status = message === "Forbidden" ? 403 : message === "Test not found" ? 404 : 400;
+    response.status(status).json({ error: message });
+  }
+});
+
+// GET /tests/:id/submissions — requires auth, owner only
+router.get("/:id/submissions", requireAuth, async (request: Request, response: Response) => {
+  try {
+    const userId = (request as AuthenticatedRequest).userId;
+    const data = await testService.getTestSubmissions(request.params.id, userId);
+    response.status(200).json(data);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to fetch submissions";
+    const status = message === "Forbidden" ? 403 : message === "Test not found" ? 404 : 500;
+    response.status(status).json({ error: message });
+  }
+});
+
 // POST /tests/:id/submit — public (anyone with the link can submit)
 router.post("/:id/submit", async (request: Request, response: Response) => {
   try {

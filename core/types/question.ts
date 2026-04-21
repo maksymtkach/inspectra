@@ -7,4 +7,6 @@ export interface Question {
   type: QuestionType;
   options?: string[];
   order: number;
+  required: boolean;
+  description?: string;
 }

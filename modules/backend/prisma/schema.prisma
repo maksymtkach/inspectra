@@ -17,26 +17,31 @@ model User {
 }
 
 model Test {
-  id          String          @id @default(cuid())
-  title       String
-  description String          @default("")
-  ownerId     String
-  owner       User            @relation(fields: [ownerId], references: [id])
-  questions   Question[]
-  submissions TestSubmission[]
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id                       String          @id @default(cuid())
+  title                    String
+  description              String          @default("")
+  ownerId                  String
+  owner                    User            @relation(fields: [ownerId], references: [id])
+  questions                Question[]
+  submissions              TestSubmission[]
+  shuffleQuestions         Boolean         @default(false)
+  timeLimit                Int?            // minutes, null = no limit
+  allowMultipleSubmissions Boolean         @default(false)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
 }
 
 model Question {
-  id      String   @id @default(cuid())
-  testId  String
-  test    Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
-  text    String
-  type    String   // "open-ended" | "single-choice" | "multiple-choice"
-  options String[]
-  order   Int
-  answers Answer[]
+  id          String   @id @default(cuid())
+  testId      String
+  test        Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  text        String
+  type        String   // "open-ended" | "short-text" | "single-choice" | "multiple-choice" | "scale"
+  options     String[]
+  order       Int
+  required    Boolean  @default(true)
+  description String   @default("")
+  answers     Answer[]
 }
 
 model TestSubmission {
@@ -56,5 +61,5 @@ model Answer {
   question      Question       @relation(fields: [questionId], references: [id])
   value         String
   aiProbability Float?
-  aiLabel       String?        // "human" | "ai"
+  aiLabel       String?        // "human" | "ai" | "uncertain"
 }
