@@ -19,3 +19,22 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
+
+# Development notes (not production)
+AGENTS.md
+TODO.md
+
+# Raw data files
+extra_human_raw.csv
+
+# Old/duplicate ml directory at root (anchored to root only)
+/ml/
+
+# Orphan lock file at root (no root package.json)
+/package-lock.json
+
+# Next.js auto-generated
+modules/frontend/next-env.d.ts
+
+# Notebook utility scripts
+modules/ml/notebooks/edit_notebooks.py

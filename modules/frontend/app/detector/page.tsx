@@ -2,7 +2,279 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiClient } from "@/lib/api-client";
-import type { AiDetectionResult } from "@core/types";
+import type { AiDetectionResult, AiLabel } from "@core/types";
+
+type AiModelResult = NonNullable<AiDetectionResult["roberta"]>;
+
+const MODEL_ORDER = [
+  "human_vs_all_ai",
+  "human_vs_gemini_generation",
+  "human_vs_gpt_generation",
+  "human_vs_gemini_paraphrase",
+  "human_vs_gemini_humanized",
+];
+
+const MODEL_LABELS: Record<string, string> = {
+  human_vs_all_ai: "TF-IDF wide",
+  human_vs_gemini_generation: "Gemini detector",
+  human_vs_gpt_generation: "GPT detector",
+  human_vs_gemini_paraphrase: "Paraphrase detector",
+  human_vs_gemini_humanized: "Humanized detector",
+};
+
+const HUMAN_SIGNAL_LABELS: Record<string, string> = {
+  direct_quotes: "прямі цитати",
+  narrative_progression: "послідовний розвиток подій",
+  personal_perspective: "особиста перспектива",
+  irregular_structure: "нерівномірна структура",
+  concrete_details: "конкретні деталі",
+  named_entities: "іменовані сутності",
+};
+
+const VERDICT_COLORS = {
+  ai: "#C94F4F",
+  human: "#4F7A5A",
+  uncertain: "#B0893B",
+} satisfies Record<AiLabel, string>;
+
+function getWordCount(text: string) {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function getVerdictAccent(result: AiDetectionResult | null) {
+  return result ? VERDICT_COLORS[result.label] : "#777777";
+}
+
+function getVerdictLabel(result: AiDetectionResult | null) {
+  if (!result) return "Ready";
+  if (result.label === "ai") return "AI";
+  if (result.label === "human") return "Human";
+  return "Uncertain";
+}
+
+function getVerdictDescription(result: AiDetectionResult | null) {
+  if (!result) return "Очікує текст для аналізу";
+  if (result.label === "uncertain") return "Висновок потребує обережності";
+  if (result.analysis?.verdict_subtype === "style_biased_human") {
+    return "Ймовірно людський текст зі стильовим конфліктом";
+  }
+  return result.label === "ai"
+    ? "Ймовірно згенерований ШІ"
+    : "Ймовірно людський текст";
+}
+
+function getConfidenceText(result: AiDetectionResult | null) {
+  if (!result?.confidence) return "впевненість не обчислено";
+  if (result.confidence >= 0.75) return "висока впевненість";
+  if (result.confidence >= 0.55) return "середня впевненість";
+  return "низька впевненість";
+}
+
+function translateNote(note: string) {
+  const normalizedNote = note.toLowerCase();
+
+  if (normalizedNote.includes("uniformly high ai probability")) {
+    return "Рівномірно високий AI-сигнал у фрагментах може бути наслідком стильового зміщення моделі.";
+  }
+  if (normalizedNote.includes("formal academic style")) {
+    return "Текст може нагадувати ШІ через формальний академічний стиль, а не через реальну генерацію.";
+  }
+  if (normalizedNote.includes("transformer detects ai-like stylistic patterns")) {
+    return "Трансформер бачить AI-подібний стиль, але лексичні й структурні ознаки сильніше підтримують людське авторство.";
+  }
+  if (normalizedNote.includes("generic academic")) {
+    return "Текст має узагальнену академічну форму і мало конкретних деталей, що підвищує ризик AI-класифікації.";
+  }
+  if (normalizedNote.includes("named entities") && normalizedNote.includes("lacks strong")) {
+    return "Текст містить іменовані сутності, але бракує сильних людських ознак: особистої перспективи або конкретних деталей.";
+  }
+  if (normalizedNote.includes("model disagreement")) {
+    return "Модельні сигнали розходяться після перевірки лексичних і структурних ознак.";
+  }
+  if (normalizedNote.includes("chunk scores vary")) {
+    return "Оцінки між фрагментами помітно відрізняються, тому стабільність висновку нижча.";
+  }
+
+  return note;
+}
+
+function getExplanation(result: AiDetectionResult | null) {
+  if (!result) {
+    return "Очікується порівняння трансформерного, лексичного і фрагментного сигналів.";
+  }
+
+  const note = result.analysis?.notes?.[0];
+  if (note) return translateNote(note);
+
+  if (result.label === "ai") {
+    return "Текст має стабільні AI-подібні ознаки: узагальнену структуру, слабку конкретику і узгоджений модельний сигнал.";
+  }
+
+  if (result.label === "human") {
+    return "Лексичні та структурні ознаки не підтримують версію про AI-генерацію на поточному порозі.";
+  }
+
+  return "Моделі бачать різні типи сигналів, тому результат варто трактувати як аналітичну підказку, а не остаточний доказ.";
+}
+
+function getModelVerdictText(label: AiLabel) {
+  if (label === "ai") return "AI";
+  if (label === "human") return "Human";
+  return "Uncertain";
+}
+
+function formatSignalList(signals: string[]) {
+  if (signals.length === 0) return "не виявлено";
+  return signals.map((signal) => HUMAN_SIGNAL_LABELS[signal] ?? signal).join(", ");
+}
+
+function Scale({
+  score,
+  accent,
+}: {
+  score: number;
+  accent: string;
+}) {
+  const position = Math.max(1, Math.min(99, score * 100));
+  const aiPercent = Math.round(score * 100);
+  const humanPercent = 100 - aiPercent;
+
+  return (
+    <div className="mt-4">
+      <div className="relative h-9">
+        <div className="absolute left-0 right-0 top-4 border-t border-neutral-300" />
+        <div
+          className="absolute top-[9px] h-3.5 w-3.5 -translate-x-1/2 border border-white"
+          style={{ left: `${position}%`, backgroundColor: accent }}
+        />
+        <div className="absolute left-0 top-6 font-mono text-[11px] text-neutral-500">
+          Людина {humanPercent}%
+        </div>
+        <div className="absolute right-0 top-6 font-mono text-[11px] text-neutral-500">
+          ШІ {aiPercent}%
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TechnicalLine({
+  name,
+  model,
+}: {
+  name: string;
+  model: AiModelResult;
+}) {
+  return (
+    <div className="grid grid-cols-[1fr_auto] gap-4 py-1.5 text-sm">
+      <div className="truncate text-neutral-700">{name}</div>
+      <div className="whitespace-nowrap font-mono text-neutral-950">
+        {model.ai_score.toFixed(2)} <span className="text-neutral-400">-&gt;</span>{" "}
+        {getModelVerdictText(model.predicted_class)}
+      </div>
+    </div>
+  );
+}
+
+function TechnicalDetails({ result }: { result: AiDetectionResult | null }) {
+  const [showTextSignals, setShowTextSignals] = useState(false);
+
+  if (!result) {
+    return (
+      <div className="border-t border-neutral-200 pt-4">
+        <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
+          Модельний сигнал
+        </h3>
+        <p className="mt-2 text-sm leading-6 text-neutral-500">
+          Дані RoBERTa, TF-IDF і фрагментного аналізу з'являться після обробки.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-t border-neutral-200 pt-4">
+      <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
+        Модельний сигнал
+      </h3>
+
+      <div className="mt-3">
+        {result.roberta && <TechnicalLine name="RoBERTa" model={result.roberta} />}
+        {result.perModel &&
+          MODEL_ORDER.map((slug) => {
+            const model = result.perModel?.[slug];
+            if (!model) return null;
+            return (
+              <TechnicalLine
+                key={slug}
+                name={MODEL_LABELS[slug] ?? slug}
+                model={model}
+              />
+            );
+          })}
+      </div>
+
+      {result.analysis && (
+        <div className="mt-4 border-t border-neutral-200 pt-3 text-sm">
+          <button
+            type="button"
+            onClick={() => setShowTextSignals((value) => !value)}
+            className="font-mono text-xs uppercase tracking-[0.14em] text-neutral-500 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-950"
+          >
+            {showTextSignals ? "сховати ознаки тексту" : "показати ознаки тексту"}
+          </button>
+
+          {showTextSignals && (
+            <div className="mt-3 leading-6">
+              <div className="text-neutral-500">сильні людські ознаки</div>
+              <div className="text-neutral-900">
+                {formatSignalList(result.analysis.strong_human_signals_detected)}
+              </div>
+              {result.analysis.weak_human_signals_detected.length > 0 && (
+                <>
+                  <div className="mt-2 text-neutral-500">слабкі ознаки</div>
+                  <div className="text-neutral-900">
+                    {formatSignalList(result.analysis.weak_human_signals_detected)}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChunkSummary({ result }: { result: AiDetectionResult | null }) {
+  const chunks = result?.chunks ?? [];
+  if (chunks.length === 0) return null;
+
+  return (
+    <div className="mt-5 border-t border-neutral-200 pt-4">
+      <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
+        Фрагменти
+      </h3>
+      <div className="mt-3 space-y-1.5">
+        {chunks.slice(0, 6).map((chunk) => (
+          <div
+            key={chunk.index}
+            className="grid grid-cols-[34px_1fr_auto] gap-3 text-xs leading-5"
+          >
+            <span className="font-mono text-neutral-400">{chunk.index + 1}</span>
+            <span className="truncate text-neutral-600">
+              {chunk.disagreement ? "конфлікт моделей" : "узгоджено"}
+              {chunk.style_notes.length > 0
+                ? `; ${chunk.style_notes.map(translateNote).join("; ")}`
+                : ""}
+            </span>
+            <span className="font-mono text-neutral-950">{chunk.ensemble.toFixed(2)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function DetectorPage() {
   const [text, setText] = useState("");
@@ -20,83 +292,110 @@ export default function DetectorPage() {
       const detection = await ApiClient.detector.detectText(text);
       setResult(detection);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Detection failed");
+      setError(err instanceof Error ? err.message : "Не вдалося виконати аналіз");
     } finally {
       setIsLoading(false);
     }
   }
 
-  const probabilityPercent = result ? Math.round(result.probability * 100) : 0;
+  const wordCount = getWordCount(text);
+  const score = result?.probability ?? 0.5;
+  const chunkCount = result?.analysis?.chunk_count ?? result?.chunks?.length ?? 0;
+  const accent = getVerdictAccent(result);
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-1">AI Detector</h1>
-      <p className="text-gray-500 mb-6">Paste any text to check if it was written by AI</p>
+    <main className="min-h-[calc(100vh-64px)] bg-[#fbfbfa] text-[#111111]">
+      <div className="mx-auto max-w-[1500px] px-5 py-5 md:px-7 xl:px-10">
+        <header className="mb-5">
+          <div className="font-mono text-xs uppercase tracking-[0.18em] text-neutral-500">
+            Дослідницький інструмент / AI text detection
+          </div>
+          <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.02em]">
+            Аналіз походження тексту
+          </h1>
+        </header>
 
-      <form onSubmit={handleDetect} className="flex flex-col gap-4">
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="w-full border rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-black"
-          rows={8}
-          placeholder="Paste text here..."
-          required
-        />
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-400">{text.length} chars</span>
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="px-6 py-2 bg-black text-white rounded font-medium disabled:opacity-50"
+        <div className="grid gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_430px] min-[900px]:items-start">
+          <section className={result ? "order-2 min-[900px]:order-1" : "order-1"}>
+            <form onSubmit={handleDetect}>
+              <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
+                    Текст
+                  </label>
+                  <div className="mt-2 font-mono text-xs text-neutral-500">
+                    {wordCount} слів · {chunkCount} фрагментів ·{" "}
+                    {isLoading
+                      ? "обробка"
+                      : result
+                        ? "аналіз завершено"
+                        : "очікує запуску"}
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isLoading || wordCount === 0}
+                  className="w-fit border border-neutral-950 bg-neutral-950 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-400"
+                >
+                  {isLoading ? "Аналіз триває" : "Проаналізувати"}
+                </button>
+              </div>
+              <textarea
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                className="h-[calc(100vh-250px)] min-h-[300px] w-full resize-y border-0 border-y border-neutral-300 bg-white/30 px-0 py-5 text-[17px] leading-8 text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-neutral-900"
+                placeholder="Вставте есе, статтю, відповідь або інший текст для перевірки."
+                required
+              />
+
+              <div className="mt-3 border-b border-neutral-200 pb-3 font-mono text-xs text-neutral-500">
+                Обробка виконується фрагментами; довший текст дає стабільніший висновок.
+              </div>
+            </form>
+
+            {error && (
+              <div className="mt-5 border-l-2 border-[#B0893B] pl-4 text-sm leading-6 text-neutral-700">
+                {error}
+              </div>
+            )}
+          </section>
+
+          <aside
+            className={
+              result
+                ? "order-1 min-[900px]:order-2 min-[900px]:sticky min-[900px]:top-5"
+                : "order-2 min-[900px]:sticky min-[900px]:top-5"
+            }
           >
-            {isLoading ? "Analyzing..." : "Analyze"}
-          </button>
+            <section className="border-y border-neutral-300 py-5">
+              <div className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
+                Вердикт
+              </div>
+              <div
+                className="mt-3 text-5xl font-semibold leading-none tracking-[-0.05em]"
+                style={{ color: accent }}
+              >
+                {getVerdictLabel(result)}
+              </div>
+              <div className="mt-3 text-base leading-7 text-neutral-950">
+                {getVerdictDescription(result)}
+              </div>
+              <div className="mt-1 text-sm text-neutral-500">{getConfidenceText(result)}</div>
+
+              <Scale score={score} accent={accent} />
+
+              <div className="mt-4 border-t border-neutral-200 pt-3 text-sm leading-6 text-neutral-700">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+                  причина
+                </span>
+                <span className="mt-1 block">{getExplanation(result)}</span>
+              </div>
+            </section>
+            <TechnicalDetails result={result} />
+            <ChunkSummary result={result} />
+          </aside>
         </div>
-      </form>
-
-      {error && (
-        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
-      {result && (
-        <div className="mt-6 bg-white border rounded-lg p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="font-semibold text-lg capitalize">{result.label} written</span>
-            <span
-              className={`px-3 py-1 rounded-full text-sm font-medium ${
-                result.label === "ai"
-                  ? "bg-red-100 text-red-700"
-                  : "bg-green-100 text-green-700"
-              }`}
-            >
-              {probabilityPercent}% AI
-            </span>
-          </div>
-
-          <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
-            <div
-              className={`h-3 rounded-full transition-all duration-500 ${
-                probabilityPercent > 70
-                  ? "bg-red-500"
-                  : probabilityPercent > 40
-                  ? "bg-yellow-500"
-                  : "bg-green-500"
-              }`}
-              style={{ width: `${probabilityPercent}%` }}
-            />
-          </div>
-
-          <p className="mt-3 text-sm text-gray-500">
-            {probabilityPercent > 70
-              ? "This text is very likely AI-generated."
-              : probabilityPercent > 40
-              ? "This text may contain AI-generated content."
-              : "This text appears to be human-written."}
-          </p>
-        </div>
-      )}
-    </div>
+      </div>
+    </main>
   );
 }

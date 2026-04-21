@@ -7,6 +7,7 @@ ml_utils.py
 import re
 import json
 import time
+import unicodedata
 import warnings
 from collections import OrderedDict
 from pathlib import Path
@@ -24,7 +25,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import Pipeline, FeatureUnion
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -139,6 +140,7 @@ def load_jsonl(path: str | Path) -> pd.DataFrame:
 _RE_HTML  = re.compile(r"<[^>]+>")
 _RE_URL   = re.compile(r"https?://\S+|www\.\S+")
 _RE_SPACE = re.compile(r"\s+")
+_RE_SINGLE_CHAR_RUN = re.compile(r"(?<!\w)(?:\w ){2,}\w(?!\w)")
 _QUOTE_TRANSLATION = str.maketrans({
     "“": '"',
     "”": '"',
@@ -159,10 +161,42 @@ _DASH_TRANSLATION = str.maketrans({
 })
 
 
-def clean_text(text: str) -> str:
-    """Базове очищення тексту: HTML/URL off, lower, quotes/dashes/spaces normalized."""
+def robust_normalize(text: str) -> str:
+    """
+    Стійка нормалізація тексту (TODO #1):
+    - NFKC Unicode normalize (ﬁ→fi, ½→1/2, etc.)
+    - Прибирає приховані Unicode format/control символи
+    - Зшиває runs розбитих слів: "т е к с т" → "текст"
+    - Прибирає зайві пробіли
+    """
     if not isinstance(text, str):
         return ""
+    text = unicodedata.normalize("NFKC", text)
+    text = text.translate(_QUOTE_TRANSLATION)
+    text = text.translate(_DASH_TRANSLATION)
+
+    chars: list[str] = []
+    for char in text:
+        category = unicodedata.category(char)
+        if char.isspace():
+            chars.append(" ")
+        elif category == "Cf":
+            continue
+        elif category == "Cc":
+            continue
+        else:
+            chars.append(char)
+
+    text = "".join(chars)
+    text = _RE_SINGLE_CHAR_RUN.sub(lambda match: match.group(0).replace(" ", ""), text)
+    return _RE_SPACE.sub(" ", text).strip()
+
+
+def clean_text(text: str) -> str:
+    """Базове очищення тексту: robust normalize → HTML/URL off → lower → quotes/dashes/spaces."""
+    if not isinstance(text, str):
+        return ""
+    text = robust_normalize(text)
     text = _RE_HTML.sub(" ", text)
     text = _RE_URL.sub(" ", text)
     text = text.lower()
@@ -566,16 +600,36 @@ def split_domain_balance_report(
 # ─── Побудова моделей ─────────────────────────────────────────────────────────
 
 def build_tfidf_vectorizer() -> TfidfVectorizer:
-    """Повертає налаштований TF-IDF векторизатор."""
+    """Word-level TF-IDF (уніграми + біграми)."""
     return TfidfVectorizer(
         max_features=TFIDF_MAX_FEATURES,
         ngram_range=TFIDF_NGRAM_RANGE,
-        sublinear_tf=True,       # log(1 + TF) — краще для довгих текстів
-        min_df=5,                # ігноруємо дуже рідкісні токени
+        sublinear_tf=True,
+        min_df=5,
         strip_accents="unicode",
         analyzer="word",
         token_pattern=r"(?u)\b\w+\b",
     )
+
+
+def build_char_tfidf_vectorizer() -> TfidfVectorizer:
+    """Char-level TF-IDF (3-5 грами) — стійкий до спотвореного тексту (TODO #2)."""
+    return TfidfVectorizer(
+        max_features=30_000,
+        ngram_range=(3, 5),
+        sublinear_tf=True,
+        min_df=5,
+        analyzer="char_wb",   # char_wb: не перетинає межі слів
+        strip_accents="unicode",
+    )
+
+
+def build_combined_vectorizer() -> FeatureUnion:
+    """Word TF-IDF + Char TF-IDF через FeatureUnion (TODO #2)."""
+    return FeatureUnion([
+        ("word", build_tfidf_vectorizer()),
+        ("char", build_char_tfidf_vectorizer()),
+    ])
 
 
 def build_pipelines() -> dict[str, Pipeline]:
@@ -593,8 +647,22 @@ def build_pipelines() -> dict[str, Pipeline]:
         ]),
         "LinearSVC": Pipeline([
             ("tfidf", build_tfidf_vectorizer()),
-            ("clf", CalibratedClassifierCV(  # обгортка для predict_proba
+            ("clf", CalibratedClassifierCV(
                 LinearSVC(C=0.5, max_iter=2000, random_state=RANDOM_SEED)
+            )),
+        ]),
+        # TODO #2: Combined word+char TF-IDF — стійкий до спотвореного тексту
+        "LinearSVC_Combined": Pipeline([
+            ("tfidf", build_combined_vectorizer()),
+            ("clf", CalibratedClassifierCV(
+                LinearSVC(C=0.5, max_iter=2000, random_state=RANDOM_SEED)
+            )),
+        ]),
+        "LogReg_Combined": Pipeline([
+            ("tfidf", build_combined_vectorizer()),
+            ("clf", LogisticRegression(
+                max_iter=1000, C=1.0, solver="saga",
+                n_jobs=-1, random_state=RANDOM_SEED,
             )),
         ]),
         "RandomForest": Pipeline([

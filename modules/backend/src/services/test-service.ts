@@ -146,7 +146,22 @@ export class TestService {
         value: answer.value,
         aiDetectionResult:
           answer.aiProbability !== null && answer.aiLabel !== null
-            ? { probability: answer.aiProbability, label: answer.aiLabel as "human" | "ai" }
+            ? {
+                probability: answer.aiProbability,
+                label: answer.aiLabel as "human" | "ai" | "uncertain",
+                confidence: null,
+                explanation: null,
+                likelyFamily: null,
+                attribution: null,
+                perModel: null,
+                roberta: null,
+                warnings: null,
+                modelsConflict: null,
+                textQuality: null,
+                chunkAnalysis: null,
+                chunks: null,
+                analysis: null,
+              }
             : undefined,
       })),
       submittedAt: submission.submittedAt,

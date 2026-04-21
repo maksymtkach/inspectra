@@ -29,6 +29,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      ml-api:
+        condition: service_healthy
 
   frontend:
     build:
@@ -50,7 +52,12 @@ services:
     volumes:
       - ./modules/ml/outputs:/workspace/outputs
       - ./modules/ml/data:/workspace/data
-    # ML service is optional — backend degrades gracefully if unavailable
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; data=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)); raise SystemExit(0 if data.get('ok') else 1)"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
 
 volumes:
   postgres_data:

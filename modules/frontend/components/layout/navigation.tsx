@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { clearAuthSession, isAuthenticated } from "@/lib/auth-token";
 
 export function Navigation() {
   const pathname = usePathname();
   const router = useRouter();
+  const [authenticated, setAuthenticated] = useState(false);
+
+  useEffect(() => {
+    setAuthenticated(isAuthenticated());
+  }, [pathname]);
 
   const isActive = (href: string) => pathname.startsWith(href);
 
@@ -14,8 +20,6 @@ export function Navigation() {
     clearAuthSession();
     router.push("/auth/login");
   }
-
-  const authenticated = isAuthenticated();
 
   return (
     <nav className="border-b bg-white px-6 py-3 flex items-center justify-between">
