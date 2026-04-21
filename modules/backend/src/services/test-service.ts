@@ -1,8 +1,47 @@
-import type { Test, CreateTestRequest, UpdateTestRequest, TestSubmission, SubmitTestRequest, Question } from "../../../../core/types";
+import type { Test, CreateTestRequest, UpdateTestRequest, TestSubmission, SubmitTestRequest, Question, QuestionTypingHistory } from "../../../../core/types";
 import { prismaClient } from "../lib/prisma-client";
 import { MlServiceAdapter } from "./ml-service-adapter";
 
 const mlServiceAdapter = new MlServiceAdapter();
+
+function mapAnswer(answer: {
+  id: string;
+  submissionId: string;
+  questionId: string;
+  value: string;
+  aiProbability: number | null;
+  aiLabel: string | null;
+  typingHistory?: string | null;
+}) {
+  return {
+    id: answer.id,
+    submissionId: answer.submissionId,
+    questionId: answer.questionId,
+    value: answer.value,
+    typingHistory: answer.typingHistory
+      ? (JSON.parse(answer.typingHistory) as QuestionTypingHistory)
+      : undefined,
+    aiDetectionResult:
+      answer.aiProbability !== null && answer.aiLabel !== null
+        ? {
+            probability: answer.aiProbability,
+            label: answer.aiLabel as "human" | "ai" | "uncertain",
+            confidence: null,
+            explanation: null,
+            likelyFamily: null,
+            attribution: null,
+            perModel: null,
+            roberta: null,
+            warnings: null,
+            modelsConflict: null,
+            textQuality: null,
+            chunkAnalysis: null,
+            chunks: null,
+            analysis: null,
+          }
+        : undefined,
+  };
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapPrismaQuestion(q: any): Question {
@@ -134,31 +173,7 @@ export class TestService {
         testId: sub.testId,
         respondentId: sub.respondentId ?? undefined,
         submittedAt: sub.submittedAt,
-        answers: sub.answers.map((answer) => ({
-          id: answer.id,
-          submissionId: answer.submissionId,
-          questionId: answer.questionId,
-          value: answer.value,
-          aiDetectionResult:
-            answer.aiProbability !== null && answer.aiLabel !== null
-              ? {
-                  probability: answer.aiProbability,
-                  label: answer.aiLabel as "human" | "ai" | "uncertain",
-                  confidence: null,
-                  explanation: null,
-                  likelyFamily: null,
-                  attribution: null,
-                  perModel: null,
-                  roberta: null,
-                  warnings: null,
-                  modelsConflict: null,
-                  textQuality: null,
-                  chunkAnalysis: null,
-                  chunks: null,
-                  analysis: null,
-                }
-              : undefined,
-        })),
+        answers: sub.answers.map(mapAnswer),
       })),
     };
   }
@@ -204,6 +219,9 @@ export class TestService {
             value: answer.value,
             aiProbability: answer.aiProbability,
             aiLabel: answer.aiLabel,
+            typingHistory: answer.typingHistory
+              ? JSON.stringify(answer.typingHistory)
+              : null,
           })),
         },
       },
@@ -214,31 +232,7 @@ export class TestService {
       id: submission.id,
       testId: submission.testId,
       respondentId: submission.respondentId ?? undefined,
-      answers: submission.answers.map((answer) => ({
-        id: answer.id,
-        submissionId: answer.submissionId,
-        questionId: answer.questionId,
-        value: answer.value,
-        aiDetectionResult:
-          answer.aiProbability !== null && answer.aiLabel !== null
-            ? {
-                probability: answer.aiProbability,
-                label: answer.aiLabel as "human" | "ai" | "uncertain",
-                confidence: null,
-                explanation: null,
-                likelyFamily: null,
-                attribution: null,
-                perModel: null,
-                roberta: null,
-                warnings: null,
-                modelsConflict: null,
-                textQuality: null,
-                chunkAnalysis: null,
-                chunks: null,
-                analysis: null,
-              }
-            : undefined,
-      })),
+      answers: submission.answers.map(mapAnswer),
       submittedAt: submission.submittedAt,
     };
   }

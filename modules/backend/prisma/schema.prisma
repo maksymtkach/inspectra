@@ -54,12 +54,13 @@ model TestSubmission {
 }
 
 model Answer {
-  id            String         @id @default(cuid())
-  submissionId  String
-  submission    TestSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  questionId    String
-  question      Question       @relation(fields: [questionId], references: [id])
-  value         String
-  aiProbability Float?
-  aiLabel       String?        // "human" | "ai" | "uncertain"
+  id             String         @id @default(cuid())
+  submissionId   String
+  submission     TestSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  questionId     String
+  question       Question       @relation(fields: [questionId], references: [id])
+  value          String
+  aiProbability  Float?
+  aiLabel        String?        // "human" | "ai" | "uncertain"
+  typingHistory  String?        // JSON: QuestionTypingHistory
 }

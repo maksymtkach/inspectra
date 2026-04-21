@@ -2,9 +2,8 @@
 
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { ApiClient } from "@/lib/api-client";
-import type { Test, TestSubmission, Question } from "@core/types";
+import type { Test, TestSubmission, Question, TypingEvent, QuestionTypingHistory } from "@core/types";
 
 type AnswerMap = Record<string, string>;
 
@@ -84,6 +83,58 @@ function Timer({ seconds, onExpire }: { seconds: number; onExpire: () => void })
   );
 }
 
+// ─── Typing tracker hook ───────────────────────────────────────────────────────
+
+function useTypingTracker() {
+  const eventsRef = useRef<Record<string, TypingEvent[]>>({});
+  const startRef = useRef<Record<string, number>>({});
+  const prevLenRef = useRef<Record<string, number>>({});
+  const pasteNextRef = useRef<Record<string, boolean>>({});
+
+  function onPaste(questionId: string) {
+    pasteNextRef.current[questionId] = true;
+  }
+
+  function onInput(questionId: string, newValue: string) {
+    const now = Date.now();
+
+    if (!startRef.current[questionId]) {
+      startRef.current[questionId] = now;
+      eventsRef.current[questionId] = [];
+      prevLenRef.current[questionId] = 0;
+    }
+
+    const delta = newValue.length - (prevLenRef.current[questionId] ?? 0);
+    prevLenRef.current[questionId] = newValue.length;
+
+    if (delta === 0) return;
+
+    const isPaste = delta > 0 && (pasteNextRef.current[questionId] ?? false);
+    pasteNextRef.current[questionId] = false;
+
+    const type: TypingEvent["type"] =
+      delta < 0 ? "delete" : isPaste ? "paste" : "type";
+
+    eventsRef.current[questionId] = [
+      ...(eventsRef.current[questionId] ?? []),
+      { t: now - startRef.current[questionId], type, delta },
+    ];
+  }
+
+  function getHistory(questionId: string): QuestionTypingHistory | undefined {
+    const events = eventsRef.current[questionId];
+    if (!events || events.length === 0) return undefined;
+    return {
+      events,
+      totalMs: events[events.length - 1].t,
+    };
+  }
+
+  return { onPaste, onInput, getHistory };
+}
+
+// ─── Page ──────────────────────────────────────────────────────────────────────
+
 export default function TestPage() {
   const params = useParams<{ id: string }>();
   const testId = params.id;
@@ -96,6 +147,8 @@ export default function TestPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
+
+  const typing = useTypingTracker();
 
   useEffect(() => {
     ApiClient.tests
@@ -127,6 +180,7 @@ export default function TestPage() {
         answers: Object.entries(answers).map(([questionId, value]) => ({
           questionId,
           value,
+          typingHistory: typing.getHistory(questionId),
         })),
       });
       setSubmission(result);
@@ -138,6 +192,7 @@ export default function TestPage() {
   }
 
   function handleAnswerChange(questionId: string, value: string) {
+    typing.onInput(questionId, value);
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
   }
 
@@ -240,26 +295,28 @@ export default function TestPage() {
 
             {!question.description && <div className="mb-3" />}
 
-            {question.type === "open-ended" && (
-              <textarea
-                value={answers[question.id] ?? ""}
-                onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                rows={4}
-                className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
-                placeholder="Your answer..."
-                required={question.required}
-              />
-            )}
-
-            {question.type === "short-text" && (
-              <input
-                type="text"
-                value={answers[question.id] ?? ""}
-                onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
-                placeholder="Your answer..."
-                required={question.required}
-              />
+            {(question.type === "open-ended" || question.type === "short-text") && (
+              question.type === "open-ended" ? (
+                <textarea
+                  value={answers[question.id] ?? ""}
+                  onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                  onPaste={() => typing.onPaste(question.id)}
+                  rows={4}
+                  className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+                  placeholder="Your answer..."
+                  required={question.required}
+                />
+              ) : (
+                <input
+                  type="text"
+                  value={answers[question.id] ?? ""}
+                  onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                  onPaste={() => typing.onPaste(question.id)}
+                  className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+                  placeholder="Your answer..."
+                  required={question.required}
+                />
+              )
             )}
 
             {question.type === "scale" && (
