@@ -42,18 +42,25 @@ function getWordCount(text: string) {
 }
 
 function getVerdictAccent(result: AiDetectionResult | null) {
-  return result ? VERDICT_COLORS[result.label] : "#777777";
+  if (!result || isShortText(result)) return "#777777";
+  return VERDICT_COLORS[result.label];
 }
 
 function getVerdictLabel(result: AiDetectionResult | null) {
   if (!result) return "Ready";
+  if (isShortText(result)) return "?";
   if (result.label === "ai") return "AI";
   if (result.label === "human") return "Human";
   return "Uncertain";
 }
 
+function isShortText(result: AiDetectionResult | null) {
+  return result?.textQuality === "short";
+}
+
 function getVerdictDescription(result: AiDetectionResult | null) {
   if (!result) return "Очікує текст для аналізу";
+  if (isShortText(result)) return "Текст занадто короткий для надійного висновку";
   if (result.label === "uncertain") return "Висновок потребує обережності";
   if (result.analysis?.verdict_subtype === "style_biased_human") {
     return "Ймовірно людський текст зі стильовим конфліктом";
@@ -64,7 +71,9 @@ function getVerdictDescription(result: AiDetectionResult | null) {
 }
 
 function getConfidenceText(result: AiDetectionResult | null) {
-  if (!result?.confidence) return "впевненість не обчислено";
+  if (!result) return "впевненість не обчислено";
+  if (isShortText(result)) return "потрібно більше тексту";
+  if (!result.confidence) return "впевненість не обчислено";
   if (result.confidence >= 0.75) return "висока впевненість";
   if (result.confidence >= 0.55) return "середня впевненість";
   return "низька впевненість";
