@@ -30,8 +30,14 @@ research/notebooks/hidden/
 research/notebooks/**/.ipynb_checkpoints/
 research/.venv/
 
-# ── Annotator: binary evidence files ─────────────────────────────────────────
+# ── Annotator: runtime data (large JSONs, states, evidence — local only) ─────
+tools/annotator/data/audits/
+tools/annotator/data/states/
 tools/annotator/data/evidence/
+tools/annotator/data/experiment-state.json
+
+# ── Jupyter checkpoints ───────────────────────────────────────────────────────
+**/.ipynb_checkpoints/
 
 # ── Misc ──────────────────────────────────────────────────────────────────────
 extra_human_raw.csv
