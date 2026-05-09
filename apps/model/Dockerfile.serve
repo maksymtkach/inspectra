@@ -14,12 +14,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.serve.txt /tmp/requirements.serve.txt
+COPY apps/model/requirements.serve.txt /tmp/requirements.serve.txt
 RUN pip install --upgrade pip && pip install -r /tmp/requirements.serve.txt
 
-COPY src/ ./src/
-COPY scripts/serve_api.py ./scripts/serve_api.py
-COPY config/ ./config/
+COPY apps/model/src/ ./src/
+COPY research/src/text_cleaning.py ./src/text_cleaning.py
+COPY research/scripts/serve_api.py ./scripts/serve_api.py
+COPY research/config/ ./config/
 
 # outputs/ та data/ монтуються як volumes під час запуску
 # (модель RoBERTa і датасети не запікаються в образ)

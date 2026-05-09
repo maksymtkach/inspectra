@@ -2,20 +2,20 @@ services:
   backend:
     build:
       context: .
-      dockerfile: apps/backend/Dockerfile
+      dockerfile: apps/server/Dockerfile
       target: dev
-    working_dir: /app/apps/backend
+    working_dir: /app/apps/server
     command: sh -c "npx prisma generate && npx prisma db push --accept-data-loss && npx ts-node-dev --respawn --transpile-only --poll src/index.ts"
     volumes:
       - .:/app
-      - backend_node_modules:/app/apps/backend/node_modules
+      - backend_node_modules:/app/apps/server/node_modules
 
   frontend:
     build:
       context: .
-      dockerfile: apps/frontend/Dockerfile
+      dockerfile: apps/client/Dockerfile
       target: dev
-    working_dir: /app/apps/frontend
+    working_dir: /app/apps/client
     command: npm run dev -- --hostname 0.0.0.0
     environment:
       NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:3001}
@@ -23,7 +23,7 @@ services:
       NEXT_TELEMETRY_DISABLED: "1"
     volumes:
       - .:/app
-      - frontend_node_modules:/app/apps/frontend/node_modules
+      - frontend_node_modules:/app/apps/client/node_modules
 
 volumes:
   backend_node_modules:

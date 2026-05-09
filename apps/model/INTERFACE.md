@@ -53,4 +53,4 @@ Runtime defaults:
 
 The ML module runs as a containerized service. The backend calls it via `MlServiceAdapter` at the URL configured in `ML_SERVICE_URL` env var (default: `http://localhost:8000`).
 
-See `apps/backend/src/services/ml-service-adapter.ts` for the integration point.
+See `apps/server/src/services/ml-service-adapter.ts` for the integration point.

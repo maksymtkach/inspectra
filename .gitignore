@@ -1,40 +1,40 @@
-# macOS
+# ── OS ────────────────────────────────────────────────────────────────────────
 .DS_Store
 
-# Node
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+
+# ── Node ──────────────────────────────────────────────────────────────────────
 node_modules/
 .next/
 dist/
+*.tsbuildinfo
 
-# Python
+# ── Python ────────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
+*.egg-info/
 .venv/
 
-# Env files
+# ── Secrets ───────────────────────────────────────────────────────────────────
 .env
 .env.local
 .env*.local
 
-# IDE
-.vscode/
-.idea/
+# ── Research: large generated artifacts (local only, not committed) ───────────
+research/data/
+research/outputs/
+research/notebooks/assets/
+research/notebooks/hidden/
+research/notebooks/**/.ipynb_checkpoints/
+research/.venv/
 
-# Development notes (not production)
+# ── Annotator: binary evidence files ─────────────────────────────────────────
+tools/annotator/data/evidence/
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+extra_human_raw.csv
+/package-lock.json
 AGENTS.md
 TODO.md
-
-# Raw data files
-extra_human_raw.csv
-
-# Old/duplicate ml directory at root (anchored to root only)
-/ml/
-
-# Orphan lock file at root (no root package.json)
-/package-lock.json
-
-# Next.js auto-generated
-modules/frontend/next-env.d.ts
-
-# Notebook utility scripts
-modules/ml/notebooks/edit_notebooks.py

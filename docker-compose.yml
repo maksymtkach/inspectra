@@ -18,7 +18,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: apps/backend/Dockerfile
+      dockerfile: apps/server/Dockerfile
     ports:
       - "3001:3001"
     environment:
@@ -35,7 +35,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: apps/frontend/Dockerfile
+      dockerfile: apps/client/Dockerfile
     ports:
       - "3000:3000"
     environment:
@@ -45,13 +45,13 @@ services:
 
   ml-api:
     build:
-      context: apps/ml
-      dockerfile: Dockerfile.serve
+      context: .
+      dockerfile: apps/model/Dockerfile.serve
     ports:
       - "8000:8000"
     volumes:
-      - ./apps/ml/outputs:/workspace/outputs
-      - ./apps/ml/data:/workspace/data
+      - ./research/outputs:/workspace/outputs
+      - ./research/data:/workspace/data
     healthcheck:
       test: ["CMD", "python", "-c", "import json, urllib.request; data=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)); raise SystemExit(0 if data.get('ok') else 1)"]
       interval: 10s

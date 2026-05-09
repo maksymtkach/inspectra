@@ -54,33 +54,23 @@ def infer_dataset_version(dataset_path: Path) -> str:
 
 
 def runtime_paths() -> dict[str, Path | str]:
-    dataset_path = resolve_path(env("ML_DATASET_PATH", "data/dataset.jsonl"))
-    dataset_version = env("ML_DATASET_VERSION", infer_dataset_version(dataset_path))
-    summary_version = env("ML_SUMMARY_VERSION", dataset_version)
-    output_version = env("ML_OUTPUT_VERSION", summary_version)
-    output_root = resolve_path(env("ML_OUTPUT_ROOT", f"outputs/{output_version}"))
+    version = env("ML_VERSION", "v9")
+    dataset_path = resolve_path(f"data/datasets/dataset_{version}.jsonl")
+    output_root = resolve_path(f"outputs/{version}")
 
     paths = {
         "root": ROOT,
         "config_dir": CONFIG_DIR,
         "dataset_path": dataset_path,
-        "dataset_version": dataset_version,
-        "output_version": output_version,
+        "dataset_version": version,
+        "output_version": version,
         "output_root": output_root,
-        "results_dir": resolve_path(
-            env("ML_RESULTS_DIR", str(output_root / "results"))
-        ),
-        "plots_dir": resolve_path(
-            env("ML_PLOTS_DIR", str(output_root / "plots"))
-        ),
-        "split_dir": resolve_path(
-            env("ML_SPLIT_DIR", f"data/derived/splits/{dataset_version}")
-        ),
-        "summary_dir": resolve_path(
-            env("ML_SUMMARY_DIR", str(output_root / "summary"))
-        ),
-        "summary_version": summary_version,
-        "archive_dir": resolve_path(env("ML_ARCHIVE_DIR", "archive")),
+        "results_dir": output_root / "results",
+        "plots_dir": output_root / "plots",
+        "split_dir": resolve_path(f"data/derived/splits/{version}"),
+        "summary_dir": output_root / "summary",
+        "summary_version": version,
+        "archive_dir": resolve_path("archive"),
     }
     return paths
 
