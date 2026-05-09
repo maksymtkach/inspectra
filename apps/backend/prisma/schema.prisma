@@ -1,0 +1,80 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  tests        Test[]
+  createdAt    DateTime @default(now())
+}
+
+model Test {
+  id                       String          @id @default(cuid())
+  title                    String
+  description              String          @default("")
+  ownerId                  String
+  owner                    User            @relation(fields: [ownerId], references: [id])
+  questions                Question[]
+  submissions              TestSubmission[]
+  shuffleQuestions         Boolean         @default(false)
+  timeLimit                Int?            // minutes, null = no limit
+  allowMultipleSubmissions Boolean         @default(false)
+  strictModeEnabled        Boolean         @default(false)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+}
+
+model Question {
+  id             String   @id @default(cuid())
+  testId         String
+  test           Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  text           String
+  type           String   // "open-ended" | "short-text" | "single-choice" | "multiple-choice" | "scale"
+  options        String[]
+  order          Int
+  required       Boolean  @default(true)
+  description    String   @default("")
+  points         Int      @default(1)
+  correctAnswers String[]
+  answers        Answer[]
+}
+
+model TestSubmission {
+  id               String   @id @default(cuid())
+  testId           String
+  test             Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  respondentId     String?
+  answers          Answer[]
+  startedAt        DateTime @default(now())
+  submittedAt      DateTime @default(now())
+  completionReason String   @default("manual")
+  score            Int      @default(0)
+  maxScore         Int      @default(0)
+  timeSpentSeconds Int?
+}
+
+model Answer {
+  id            String         @id @default(cuid())
+  submissionId  String
+  submission    TestSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  questionId    String
+  question      Question       @relation(fields: [questionId], references: [id])
+  value         String
+  aiProbability Float?
+  aiLabel       String?        // "human" | "ai" | "uncertain"
+  aiDetectionDetails String?   // JSON: AiDetectionResult
+  typingHistory String?        // JSON: QuestionTypingHistory
+  isCorrect     Boolean?
+  awardedPoints Int?
+  manualReviewStatus String    @default("not-required")
+  teacherFeedback    String?
+  reviewedAt         DateTime?
+}

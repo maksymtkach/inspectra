@@ -11,6 +11,7 @@ export interface Test {
   shuffleQuestions: boolean;
   timeLimit?: number | null;
   allowMultipleSubmissions: boolean;
+  strictModeEnabled: boolean;
   submissionCount?: number;
   createdAt: Date;
   updatedAt: Date;
@@ -23,6 +24,7 @@ export interface CreateTestRequest {
   shuffleQuestions?: boolean;
   timeLimit?: number | null;
   allowMultipleSubmissions?: boolean;
+  strictModeEnabled?: boolean;
 }
 
 export interface UpdateTestRequest {
@@ -31,4 +33,5 @@ export interface UpdateTestRequest {
   shuffleQuestions?: boolean;
   timeLimit?: number | null;
   allowMultipleSubmissions?: boolean;
+  strictModeEnabled?: boolean;
 }

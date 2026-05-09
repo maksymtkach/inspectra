@@ -1,0 +1,30 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: dev
+    working_dir: /app/apps/backend
+    command: sh -c "npx prisma generate && npx prisma db push --accept-data-loss && npx ts-node-dev --respawn --transpile-only --poll src/index.ts"
+    volumes:
+      - .:/app
+      - backend_node_modules:/app/apps/backend/node_modules
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: dev
+    working_dir: /app/apps/frontend
+    command: npm run dev -- --hostname 0.0.0.0
+    environment:
+      NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:3001}
+      WATCHPACK_POLLING: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - .:/app
+      - frontend_node_modules:/app/apps/frontend/node_modules
+
+volumes:
+  backend_node_modules:
+  frontend_node_modules:

@@ -9,4 +9,6 @@ export interface Question {
   order: number;
   required: boolean;
   description?: string;
+  points: number;
+  correctAnswers?: string[];
 }
