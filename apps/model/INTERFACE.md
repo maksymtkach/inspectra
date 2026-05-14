@@ -36,8 +36,8 @@ The HTTP `/predict` response additionally exposes the thesis-oriented analysis:
 
 Runtime defaults:
 
-- Primary model: `outputs/v8/results/transformer_all_ai/final_model_ft/`
-- Fallback model: `outputs/v8/results/transformer_all_ai/final_model/`
+- Primary model: `outputs/v9/results/transformer_all_ai/final_model_ft/`
+- Fallback model: `outputs/v9/results/transformer_all_ai/final_model/`
 - RoBERTa aggregation: `mean_all_chunks`
 - Decision threshold: `0.65`
 - Chunking: sentence-aware chunks targeting 120-180 words, with sub-80-word fragments merged
