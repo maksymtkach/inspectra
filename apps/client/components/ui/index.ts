@@ -18,3 +18,6 @@ export type { TextareaProps } from "./textarea";
 
 export { Select } from "./select";
 export type { SelectProps } from "./select";
+
+export { Breadcrumbs } from "./breadcrumbs";
+export type { BreadcrumbsProps, BreadcrumbItem } from "./breadcrumbs";

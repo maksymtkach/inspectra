@@ -73,6 +73,7 @@ export function mapPrismaTest(record: {
   title: string;
   description: string;
   ownerId: string;
+  owner?: { name: string } | null;
   questions?: PrismaQuestionRecord[];
   shuffleQuestions?: boolean;
   timeLimit?: number | null;
@@ -87,6 +88,7 @@ export function mapPrismaTest(record: {
     title: record.title,
     description: record.description,
     ownerId: record.ownerId,
+    ownerName: record.owner?.name,
     questions: (record.questions ?? []).map(mapPrismaQuestion),
     shuffleQuestions: record.shuffleQuestions ?? false,
     timeLimit: record.timeLimit ?? null,

@@ -5,6 +5,7 @@ import type { QuestionType } from "@core/types";
 // ---------------------------------------------------------------------------
 
 const TESTS_BASE = "/tests";
+const FLASHCARD_SETS_BASE = "/flashcard-sets";
 
 export const API_ROUTES = {
   auth: {
@@ -21,6 +22,10 @@ export const API_ROUTES = {
   },
   detector: {
     detect: "/detector",
+  },
+  flashcardSets: {
+    list: FLASHCARD_SETS_BASE,
+    byId: (setId: string) => `${FLASHCARD_SETS_BASE}/${setId}`,
   },
 } as const;
 
@@ -41,7 +46,7 @@ export const SESSION_STORAGE_KEYS = {
 /** Ukrainian labels for each question type shown in the test builder */
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   "open-ended": "Розгорнута відповідь (ручна перевірка + AI-аналіз)",
-  "short-text": "Коротка відповідь (ручна перевірка)",
+  "short-text": "Коротка відповідь (автоматична перевірка)",
   "single-choice": "Один варіант",
   "multiple-choice": "Кілька варіантів",
   scale: "Шкала",

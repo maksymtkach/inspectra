@@ -13,6 +13,7 @@ model User {
   name         String
   passwordHash String
   tests        Test[]
+  flashcardSets FlashcardSet[]
   createdAt    DateTime @default(now())
 }
 
@@ -59,6 +60,25 @@ model TestSubmission {
   score            Int      @default(0)
   maxScore         Int      @default(0)
   timeSpentSeconds Int?
+}
+
+model FlashcardSet {
+  id          String      @id @default(cuid())
+  title       String
+  description String      @default("")
+  ownerId     String
+  owner       User        @relation(fields: [ownerId], references: [id])
+  cards       Flashcard[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Flashcard {
+  id    String       @id @default(cuid())
+  setId String
+  set   FlashcardSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  faces Json         // Array<{ label: string; content: string }>
+  order Int
 }
 
 model Answer {

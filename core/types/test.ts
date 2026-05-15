@@ -7,6 +7,7 @@ export interface Test {
   title: string;
   description: string;
   ownerId: string;
+  ownerName?: string;
   questions: Question[];
   shuffleQuestions: boolean;
   timeLimit?: number | null;

@@ -648,7 +648,9 @@ def _build_chunk_predictions(chunks: list[str]) -> tuple[list[dict[str, Any]], d
             disagreement = False
         else:
             disagreement = abs(roberta_score - tfidf_score) > _DISAGREEMENT_THRESHOLD
-            roberta_weight = 0.30 if disagreement else ROBERTA_WEIGHT
+            # When models disagree, keep configured weights — reducing RoBERTa weight
+            # on disagreement was suppressing correct AI detections on new model families.
+            roberta_weight = ROBERTA_WEIGHT
             tfidf_weight = 1.0 - roberta_weight
             ensemble_score = roberta_weight * roberta_score + tfidf_weight * tfidf_score
             model_weights = {"roberta": roberta_weight, "tfidf": tfidf_weight}
@@ -682,10 +684,9 @@ def _stability_indicator(variance: float, disagreement_ratio: float) -> str:
 
 
 def _dynamic_threshold(word_count: int, disagreement_ratio: float) -> float:
-    threshold = 0.70 if word_count > 500 else 0.60
-    if disagreement_ratio > 0:
-        threshold += 0.05
-    return round(threshold, 6)
+    # Disagreement alone should not raise the threshold — that double-penalises
+    # cases where RoBERTa correctly flags AI but TF-IDF is out-of-distribution.
+    return 0.70 if word_count > 500 else 0.60
 
 
 def _aggregate_global_score(chunk_scores: list[float]) -> dict[str, float]:
@@ -753,20 +754,24 @@ def _global_verdict(
     has_high_disagreement = disagreement_ratio >= _HIGH_DISAGREEMENT_RATIO
     has_low_tfidf_score = tfidf_score < 0.30
     all_models_agree_ai = roberta_score is not None and roberta_score > 0.70 and tfidf_score > 0.70
+    # RoBERTa is the stronger model; when it is clearly above 70% we trust it
+    # over surface-level human-signal heuristics (quotes, dates, named entities
+    # appear in AI biographical/informational texts as well).
+    roberta_confident_ai = roberta_score is not None and roberta_score > 0.70
 
     if all_models_agree_ai:
         return "AI", round(max(adjusted_score, threshold), 4), stability
 
-    if adjusted_score < 0.30 and has_strong_human_signals:
+    if adjusted_score < 0.30 and has_strong_human_signals and not roberta_confident_ai:
         return "Human", round(1.0 - adjusted_score, 4), stability
 
-    if has_low_tfidf_score and has_multiple_strong_human_signals and uniform_ai_detected:
+    if has_low_tfidf_score and has_multiple_strong_human_signals and uniform_ai_detected and not roberta_confident_ai:
         return "Human (style-biased)", round(1.0 - adjusted_score, 4), stability
 
-    if has_high_disagreement and has_low_tfidf_score and has_strong_human_signals:
+    if has_high_disagreement and has_low_tfidf_score and has_strong_human_signals and not roberta_confident_ai:
         return "Human (style-biased)", round(1.0 - adjusted_score, 4), stability
 
-    if adjusted_score > threshold and not has_strong_human_signals and not style_bias_detected:
+    if adjusted_score > threshold and (not has_strong_human_signals or roberta_confident_ai) and not style_bias_detected:
         return "AI", round(adjusted_score, 4), stability
 
     if has_high_disagreement:
@@ -1001,11 +1006,20 @@ def predict_ensemble(text: str) -> dict[str, Any]:
         )
 
     style_bias_detected = bool(uniform_ai_pattern["detected"] or style_analysis["notes"])
+    roberta_mean_for_penalty = float(np.mean(roberta_chunk_scores)) if roberta_chunk_scores else None
+    # Skip the human-signal penalty when RoBERTa is confidently AI (>70%):
+    # named entities, quotes and dates appear naturally in AI-generated biographical
+    # and informational texts and are not reliable human indicators in that case.
+    human_penalty = (
+        0.0
+        if roberta_mean_for_penalty is not None and roberta_mean_for_penalty > 0.70
+        else float(human_signal_analysis["penalty"])
+    )
     adjusted_score = max(
         0.0,
         min(1.0, raw_final_score + float(generic_text_pattern["boost"]))
         - float(uniform_ai_pattern["penalty"])
-        - float(human_signal_analysis["penalty"]),
+        - human_penalty,
     )
     verdict, confidence, stability = _global_verdict(
         adjusted_score=adjusted_score,

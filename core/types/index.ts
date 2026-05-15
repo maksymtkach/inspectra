@@ -14,3 +14,10 @@ export type {
   QuestionTypingHistory,
 } from "./answer";
 export type { AiDetectionResult, AiLabel, DetectTextRequest } from "./ai-detection-result";
+export type {
+  FlashcardFace,
+  Flashcard,
+  FlashcardSet,
+  CreateFlashcardSetRequest,
+  UpdateFlashcardSetRequest,
+} from "./flashcard";

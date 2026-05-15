@@ -23,6 +23,7 @@ export const SERVICE_ERRORS = {
   ANSWER_NOT_MANUAL: "This answer does not require manual review",
   INVALID_SESSION_TIME: "Invalid test session start time",
   UNKNOWN_QUESTION: "Submission contains an unknown question",
+  FLASHCARD_SET_NOT_FOUND: "Flashcard set not found",
 } as const;
 
 export const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret-change-in-production";

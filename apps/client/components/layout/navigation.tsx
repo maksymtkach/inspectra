@@ -37,6 +37,12 @@ export function Navigation() {
               Тести
             </Link>
             <Link
+              href="/flashcards"
+              className={isActive("/flashcards") ? "text-neutral-950 font-medium" : "text-neutral-500 hover:text-neutral-950"}
+            >
+              Картки
+            </Link>
+            <Link
               href="/detector"
               className={isActive("/detector") ? "text-neutral-950 font-medium" : "text-neutral-500 hover:text-neutral-950"}
             >

@@ -38,6 +38,7 @@ export class TestService {
     const tests = await prismaClient.test.findMany({
       where: { ownerId: userId },
       include: {
+        owner: { select: { name: true } },
         questions: { orderBy: { order: "asc" } },
         _count: { select: { submissions: true } },
       },
@@ -50,7 +51,10 @@ export class TestService {
   async getTestById(testId: string): Promise<Test | null> {
     const test = await prismaClient.test.findUnique({
       where: { id: testId },
-      include: { questions: { orderBy: { order: "asc" } } },
+      include: {
+        owner: { select: { name: true } },
+        questions: { orderBy: { order: "asc" } },
+      },
     });
     if (!test) return null;
     return mapPrismaTest({ ...test, _count: undefined });

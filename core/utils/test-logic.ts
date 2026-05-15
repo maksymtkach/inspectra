@@ -8,12 +8,12 @@ export function isChoiceQuestionType(type: QuestionType): boolean {
 }
 
 export function supportsCorrectAnswers(type: QuestionType): boolean {
-  return isChoiceQuestionType(type) || type === QUESTION_TYPES.SCALE;
+  return isChoiceQuestionType(type) || type === QUESTION_TYPES.SCALE || type === QUESTION_TYPES.SHORT_TEXT;
 }
 
 /** Returns true for question types that require manual teacher review */
 export function isManualReviewQuestion(type: QuestionType): boolean {
-  return type === QUESTION_TYPES.OPEN_ENDED || type === QUESTION_TYPES.SHORT_TEXT;
+  return type === QUESTION_TYPES.OPEN_ENDED;
 }
 
 export function normalizeOptions(options: string[]): string[] {
@@ -77,11 +77,20 @@ export function calculateAwardedPoints(
 
   const normalizedCorrect = normalizeAnswerValue(question.correctAnswers);
   const normalizedValue = normalizeAnswerValue(value);
+
+  // Short-text uses case-insensitive comparison to be forgiving with capitalization
+  const strEq = (a: string, b: string) =>
+    question.type === QUESTION_TYPES.SHORT_TEXT
+      ? a.toLowerCase() === b.toLowerCase()
+      : a === b;
+
   const isCorrect =
     Array.isArray(normalizedCorrect) && Array.isArray(normalizedValue)
       ? normalizedCorrect.length === normalizedValue.length &&
-        normalizedCorrect.every((answer, index) => answer === normalizedValue[index])
-      : normalizedCorrect === normalizedValue;
+        normalizedCorrect.every((answer, index) => strEq(answer, normalizedValue[index] as string))
+      : typeof normalizedCorrect === "string" && typeof normalizedValue === "string"
+        ? strEq(normalizedCorrect, normalizedValue)
+        : normalizedCorrect === normalizedValue;
 
   return { isCorrect, awardedPoints: isCorrect ? question.points : 0, maxScore: question.points };
 }

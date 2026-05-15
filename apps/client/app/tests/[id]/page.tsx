@@ -500,7 +500,7 @@ export default function TestPage() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
           <div>
             <SectionLabel as="div" className="mb-1">
-              Проходження тесту
+              {test.ownerName ? `Тест від ${test.ownerName}` : "Проходження тесту"}
             </SectionLabel>
             <h1 className="page-title">{test.title}</h1>
             {test.description && <p className="page-intro">{test.description}</p>}

@@ -1,11 +1,14 @@
 import type {
   AiDetectionResult,
   AuthToken,
+  CreateFlashcardSetRequest,
   CreateTestRequest,
+  FlashcardSet,
   ReviewAnswerRequest,
   SubmitTestRequest,
   Test,
   TestSubmission,
+  UpdateFlashcardSetRequest,
   UpdateTestRequest,
   User,
 } from "@core/types";
@@ -106,5 +109,35 @@ export const ApiClient = {
   detector: {
     detectText: (text: string) =>
       request<{ text: string }, AiDetectionResult>("POST", API_ROUTES.detector.detect, { text }),
+  },
+
+  flashcardSets: {
+    getAll: () =>
+      request<never, FlashcardSet[]>("GET", API_ROUTES.flashcardSets.list, undefined, true),
+
+    getById: (setId: string) =>
+      request<never, FlashcardSet>("GET", API_ROUTES.flashcardSets.byId(setId), undefined, true),
+
+    create: (payload: CreateFlashcardSetRequest) =>
+      request<CreateFlashcardSetRequest, FlashcardSet>(
+        "POST",
+        API_ROUTES.flashcardSets.list,
+        payload,
+        true
+      ),
+
+    update: (setId: string, payload: UpdateFlashcardSetRequest) =>
+      request<UpdateFlashcardSetRequest, FlashcardSet>(
+        "PATCH",
+        API_ROUTES.flashcardSets.byId(setId),
+        payload,
+        true
+      ),
+
+    delete: (setId: string) =>
+      request<never, void>("DELETE", API_ROUTES.flashcardSets.byId(setId), undefined, true),
+
+    duplicate: (setId: string) =>
+      request<never, FlashcardSet>("POST", `${API_ROUTES.flashcardSets.byId(setId)}/duplicate`, undefined, true),
   },
 };
