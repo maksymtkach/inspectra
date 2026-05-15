@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Ensemble Eval</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'SF Mono', 'Fira Code', 'Menlo', monospace;
+  font-size: 13px;
+  background: #f0efec;
+  color: #1a1a1a;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Header ── */
+#header {
+  background: #1c1c1c;
+  color: #d4d4d4;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  border-bottom: 2px solid #333;
+}
+#header h1 { font-size: 14px; font-weight: bold; color: #fff; }
+#model-status { font-size: 11px; padding: 2px 8px; border-radius: 3px; }
+#model-status.ok     { background: #1a5c34; color: #7fff9a; }
+#model-status.error  { background: #5c1a1a; color: #ffa07a; }
+#model-status.loading{ background: #3a3a1a; color: #ffd700; }
+
+/* ── Layout ── */
+#main {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── Left: Input ── */
+#input-panel {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #d8d8d4;
+  background: #fff;
+  overflow: hidden;
+}
+#input-toolbar {
+  padding: 8px 10px;
+  background: #f5f5f2;
+  border-bottom: 1px solid #e0e0dc;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#input-toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+label.opt { display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: 12px; color: #555; }
+label.opt input { cursor: pointer; }
+#text-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #1a1a1a;
+  background: #fff;
+}
+#text-input::placeholder { color: #bbb; }
+#input-footer {
+  padding: 8px 10px;
+  background: #f5f5f2;
+  border-top: 1px solid #e0e0dc;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+#word-count { font-size: 11px; color: #999; flex: 1; }
+#run-btn {
+  background: #1a6e42; color: #fff;
+  border: none; padding: 7px 22px; border-radius: 3px;
+  cursor: pointer; font-family: inherit; font-size: 13px; font-weight: bold;
+}
+#run-btn:hover { background: #155535; }
+#run-btn:disabled { background: #999; cursor: default; }
+
+/* ── Stripped preview ── */
+#stripped-preview {
+  display: none;
+  padding: 6px 10px;
+  background: #fff8e1;
+  border-top: 1px solid #ffe082;
+  font-size: 11px;
+  color: #795500;
+  flex-shrink: 0;
+}
+#stripped-preview .sp-title { font-weight: bold; margin-bottom: 3px; }
+#stripped-preview pre { white-space: pre-wrap; font-size: 10px; color: #a0700a; max-height: 60px; overflow-y: auto; }
+
+/* ── Right: Results ── */
+#result-panel {
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#empty-state {
+  color: #bbb;
+  text-align: center;
+  margin-top: 60px;
+  font-size: 13px;
+  line-height: 2;
+}
+
+/* ── Verdict card ── */
+#verdict-card {
+  display: none;
+  background: #fff;
+  border: 1px solid #d8d8d4;
+  border-radius: 5px;
+  overflow: hidden;
+}
+#verdict-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+.verdict-badge {
+  font-size: 18px;
+  font-weight: bold;
+  padding: 6px 16px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+.verdict-badge.AI       { background: #fdecea; color: #c62828; border: 2px solid #ef9a9a; }
+.verdict-badge.Human    { background: #e8f5e9; color: #2e7d32; border: 2px solid #a5d6a7; }
+.verdict-badge.Uncertain{ background: #fff8e1; color: #795548; border: 2px solid #ffe082; }
+.verdict-badge.other    { background: #f3e5f5; color: #6a1b9a; border: 2px solid #ce93d8; }
+#verdict-meta { flex: 1; }
+#verdict-score-line { font-size: 22px; font-weight: bold; }
+#verdict-conf-line  { font-size: 11px; color: #888; margin-top: 2px; }
+#score-bar-wrap { height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; }
+#score-bar      { height: 100%; border-radius: 3px; transition: width 0.4s; }
+#verdict-warnings { padding: 0 14px 10px; }
+.warning-line { font-size: 11px; color: #b26a00; background: #fff3e0; padding: 4px 8px; border-radius: 3px; margin-bottom: 3px; }
+.note-line    { font-size: 11px; color: #555; padding: 3px 0; }
+
+/* ── Section block ── */
+.section {
+  background: #fff;
+  border: 1px solid #d8d8d4;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.sec-hdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: #f5f5f2;
+  border-bottom: 1px solid #e0e0dc;
+  cursor: pointer;
+  user-select: none;
+}
+.sec-label { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.07em; color: #666; flex: 1; }
+.sec-toggle { font-size: 11px; color: #aaa; }
+.sec-body { padding: 8px 10px; }
+.sec-body.collapsed { display: none; }
+
+/* ── Model table ── */
+.model-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.model-table th {
+  text-align: left; padding: 4px 8px;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+  color: #888; border-bottom: 1px solid #e0e0dc;
+}
+.model-table td { padding: 5px 8px; border-bottom: 1px solid #f0f0ec; }
+.model-table tr:last-child td { border-bottom: none; }
+.score-cell { font-weight: bold; font-variant-numeric: tabular-nums; }
+.score-cell.ai     { color: #c62828; }
+.score-cell.human  { color: #2e7d32; }
+.score-cell.uncert { color: #795548; }
+.mini-bar-wrap { width: 80px; height: 5px; background: #e0e0e0; border-radius: 3px; display: inline-block; vertical-align: middle; overflow: hidden; }
+.mini-bar      { height: 100%; border-radius: 3px; }
+
+/* ── Chunks ── */
+.chunk-item {
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  border: 1px solid #e8e8e4;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.chunk-item.disagree { border-color: #ffe082; background: #fffde7; }
+.chunk-hdr   { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.chunk-idx   { font-weight: bold; color: #888; min-width: 20px; }
+.chunk-scores{ color: #555; font-variant-numeric: tabular-nums; }
+.chunk-text  { color: #444; line-height: 1.55; max-height: 80px; overflow-y: auto; }
+.chunk-notes { margin-top: 4px; color: #b26a00; font-size: 10px; }
+
+/* ── Features ── */
+.feat-grid   { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.feat-col h4 { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #888; margin-bottom: 5px; }
+.feat-item   { display: flex; justify-content: space-between; align-items: center; padding: 2px 0; font-size: 11px; border-bottom: 1px solid #f0f0ec; }
+.feat-token  { color: #333; font-family: inherit; }
+.feat-score  { font-variant-numeric: tabular-nums; font-size: 10px; }
+.feat-score.ai    { color: #c62828; }
+.feat-score.human { color: #2e7d32; }
+
+/* ── Human signals ── */
+.signals-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.sig-tag {
+  padding: 2px 8px; border-radius: 12px; font-size: 11px;
+  background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7;
+}
+.sig-tag.weak { background: #f5f5f5; color: #666; border-color: #ddd; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Ensemble Eval</h1>
+  <span id="model-status" class="loading">checking models...</span>
+  <span style="flex:1"></span>
+  <span style="font-size:11px;color:#555">Ctrl+Enter — run</span>
+</div>
+
+<div id="main">
+
+  <!-- Input -->
+  <div id="input-panel">
+    <div id="input-toolbar">
+      <div id="input-toolbar-row">
+        <label class="opt">
+          <input type="checkbox" id="opt-strip" checked>
+          Strip structural artifacts (реферат на тему, зміст...)
+        </label>
+      </div>
+      <div id="input-toolbar-row">
+        <label class="opt">
+          <input type="checkbox" id="opt-preview">
+          Preview normalization before running
+        </label>
+      </div>
+    </div>
+
+    <textarea id="text-input" placeholder="Вставте текст для аналізу...
+Підтримується: українська, інші мови.
+Мінімум ~50 слів для надійного результату."></textarea>
+
+    <div id="stripped-preview">
+      <div class="sp-title">Видалено структурні рядки:</div>
+      <pre id="stripped-content"></pre>
+    </div>
+
+    <div id="input-footer">
+      <span id="word-count">0 слів</span>
+      <button id="run-btn" disabled>Аналізувати</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="result-panel">
+    <div id="empty-state">
+      Вставте текст і натисніть <b>Аналізувати</b><br>
+      або <b>Ctrl+Enter</b>
+    </div>
+
+    <!-- Verdict -->
+    <div id="verdict-card">
+      <div id="verdict-header">
+        <div class="verdict-badge" id="verdict-badge">—</div>
+        <div id="verdict-meta">
+          <div id="verdict-score-line">—</div>
+          <div id="score-bar-wrap"><div id="score-bar"></div></div>
+          <div id="verdict-conf-line"></div>
+        </div>
+      </div>
+      <div id="verdict-warnings"></div>
+    </div>
+
+    <!-- Models -->
+    <div class="section" id="sec-models">
+      <div class="sec-hdr" onclick="toggleSection('sec-models')">
+        <span class="sec-label">Per-model scores</span>
+        <span class="sec-toggle">▾</span>
+      </div>
+      <div class="sec-body" id="sec-models-body">
+        <table class="model-table">
+          <thead><tr><th>Model</th><th>AI score</th><th>Verdict</th><th></th></tr></thead>
+          <tbody id="model-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Features -->
+    <div class="section" id="sec-features">
+      <div class="sec-hdr" onclick="toggleSection('sec-features')">
+        <span class="sec-label">TF-IDF feature attribution (human_vs_all_ai)</span>
+        <span class="sec-toggle">▾</span>
+      </div>
+      <div class="sec-body" id="sec-features-body">
+        <div class="feat-grid">
+          <div class="feat-col">
+            <h4>→ AI signal</h4>
+            <div id="feat-ai"></div>
+          </div>
+          <div class="feat-col">
+            <h4>→ Human signal</h4>
+            <div id="feat-human"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Human signals -->
+    <div class="section" id="sec-signals">
+      <div class="sec-hdr" onclick="toggleSection('sec-signals')">
+        <span class="sec-label">Human signals detected</span>
+        <span class="sec-toggle">▾</span>
+      </div>
+      <div class="sec-body" id="sec-signals-body">
+        <div id="signals-content"></div>
+      </div>
+    </div>
+
+    <!-- Chunks -->
+    <div class="section" id="sec-chunks">
+      <div class="sec-hdr" onclick="toggleSection('sec-chunks')">
+        <span class="sec-label">Chunk breakdown</span>
+        <span class="sec-toggle sec-collapsed">▸</span>
+      </div>
+      <div class="sec-body collapsed" id="sec-chunks-body">
+        <div id="chunks-content"></div>
+      </div>
+    </div>
+
+  </div><!-- /result-panel -->
+</div><!-- /main -->
+
+<script>
+// ── Helpers ────────────────────────────────────────────────────────────────────
+const g = id => document.getElementById(id);
+
+function pct(v) { return `${(v * 100).toFixed(1)}%`; }
+function scoreClass(v) {
+  if (v >= 0.65) return 'ai';
+  if (v <= 0.35) return 'human';
+  return 'uncert';
+}
+function scoreColor(v) {
+  if (v >= 0.65) return '#ef5350';
+  if (v <= 0.35) return '#66bb6a';
+  return '#ffa726';
+}
+
+function toggleSection(id) {
+  const body   = g(id + '-body');
+  const toggle = document.querySelector(`#${id} .sec-toggle`);
+  const collapsed = body.classList.toggle('collapsed');
+  toggle.textContent = collapsed ? '▸' : '▾';
+  toggle.classList.toggle('sec-collapsed', collapsed);
+}
+
+// ── Model status ───────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    const el = g('model-status');
+    if (d.ready) {
+      el.textContent = 'Models ready';
+      el.className = 'ok';
+      g('run-btn').disabled = false;
+    } else {
+      el.textContent = 'Model error: ' + (d.error || '?');
+      el.className = 'error';
+    }
+  } catch {
+    g('model-status').textContent = 'Server offline';
+    g('model-status').className = 'error';
+  }
+}
+
+// ── Word count ─────────────────────────────────────────────────────────────────
+g('text-input').addEventListener('input', () => {
+  const words = g('text-input').value.trim().split(/\s+/).filter(Boolean).length;
+  g('word-count').textContent = `${words} слів`;
+});
+
+// ── Run ────────────────────────────────────────────────────────────────────────
+async function run() {
+  const text = g('text-input').value.trim();
+  if (!text) return;
+
+  const btn = g('run-btn');
+  btn.disabled = true;
+  btn.textContent = '...';
+
+  try {
+    const res = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        strip_artifacts: g('opt-strip').checked,
+      }),
+    });
+    const data = await res.json();
+    if (data.error) {
+      alert('Помилка: ' + data.error);
+    } else {
+      renderResults(data);
+    }
+  } catch (e) {
+    alert('Запит не вдався: ' + e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Аналізувати';
+  }
+}
+
+g('run-btn').addEventListener('click', run);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    run();
+  }
+});
+
+// ── Render stripped preview ────────────────────────────────────────────────────
+g('opt-strip').addEventListener('change', async () => {
+  if (!g('opt-preview').checked) return;
+  const text = g('text-input').value.trim();
+  if (!text) return;
+  const r = await fetch('/api/normalize', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ text, strip_artifacts: g('opt-strip').checked }),
+  });
+  const d = await r.json();
+  showStripped(d.stripped_lines || []);
+});
+
+function showStripped(lines) {
+  const el = g('stripped-preview');
+  if (!lines.length) { el.style.display = 'none'; return; }
+  g('stripped-content').textContent = lines.join('\n');
+  el.style.display = 'block';
+}
+
+// ── Render results ─────────────────────────────────────────────────────────────
+function renderResults(d) {
+  g('empty-state').style.display = 'none';
+
+  // stripped preview
+  showStripped(d.stripped_lines || []);
+
+  // Verdict
+  const vc = g('verdict-card');
+  vc.style.display = 'block';
+  const verdict = d.verdict || '—';
+  const score   = d.final_score ?? 0;
+  const conf    = d.confidence ?? 0;
+
+  const badge = g('verdict-badge');
+  badge.textContent = verdict;
+  badge.className   = 'verdict-badge ' + (
+    verdict.startsWith('AI')    ? 'AI'    :
+    verdict.startsWith('Human') ? 'Human' :
+    verdict === 'Uncertain'     ? 'Uncertain' : 'other'
+  );
+
+  g('verdict-score-line').textContent = `AI score: ${pct(score)}`;
+  g('score-bar').style.width = pct(score);
+  g('score-bar').style.background = scoreColor(score);
+  g('verdict-conf-line').textContent =
+    `confidence ${pct(conf)}  ·  ${d.analysis?.stability ?? ''}  ·  ${d.analysis?.word_count ?? 0} слів`;
+
+  // Warnings + notes
+  const warn = g('verdict-warnings');
+  warn.innerHTML = '';
+  (d.warnings || []).forEach(w => {
+    const div = document.createElement('div');
+    div.className = 'warning-line';
+    div.textContent = '⚠ ' + w;
+    warn.appendChild(div);
+  });
+  (d.analysis?.notes || []).forEach(n => {
+    const div = document.createElement('div');
+    div.className = 'note-line';
+    div.textContent = '› ' + n;
+    warn.appendChild(div);
+  });
+
+  // Model rows
+  const tbody = g('model-rows');
+  tbody.innerHTML = '';
+  const models = d.analysis?.full_text_models ?? {};
+
+  // RoBERTa row
+  const rb = d.analysis?.roberta_result;
+  if (rb) {
+    const sc = rb.ai_score ?? 0;
+    tbody.innerHTML += modelRow('XLM-RoBERTa (ft)', sc);
+  }
+  // TF-IDF rows
+  const slugLabels = {
+    'human_vs_all_ai':            'TF-IDF: all-AI',
+    'human_vs_gemini_generation': 'TF-IDF: vs Gemini gen',
+    'human_vs_gpt_generation':    'TF-IDF: vs GPT gen',
+    'human_vs_gemini_paraphrase': 'TF-IDF: vs paraphrase',
+    'human_vs_gemini_humanized':  'TF-IDF: vs humanized',
+  };
+  for (const [slug, label] of Object.entries(slugLabels)) {
+    const m = models[slug];
+    if (m) tbody.innerHTML += modelRow(label, m.ai_score ?? 0);
+  }
+
+  // Features (from first chunk's all_ai model or full text)
+  const firstChunk = d.chunks?.[0];
+  const allAiFeats = firstChunk?.per_model?.['human_vs_all_ai'];
+  // attribution is on the bundle — use full text models for now
+  renderFeatures(d.analysis?.feature_attribution ?? {});
+
+  // Human signals
+  renderSignals(d.analysis?.human_signals ?? {});
+
+  // Chunks
+  renderChunks(d.chunks ?? []);
+}
+
+function modelRow(label, score) {
+  const cls = scoreClass(score);
+  const color = scoreColor(score);
+  const verdict = score >= 0.65 ? 'AI' : score <= 0.35 ? 'Human' : 'Uncertain';
+  return `<tr>
+    <td>${label}</td>
+    <td class="score-cell ${cls}">${pct(score)}</td>
+    <td class="score-cell ${cls}">${verdict}</td>
+    <td><span class="mini-bar-wrap"><span class="mini-bar" style="width:${pct(score)};background:${color}"></span></span></td>
+  </tr>`;
+}
+
+function renderFeatures(attrs) {
+  const toAI    = attrs.toward_ai    ?? [];
+  const toHuman = attrs.toward_human ?? [];
+
+  g('feat-ai').innerHTML = toAI.length
+    ? toAI.map(([tok, sc]) =>
+        `<div class="feat-item"><span class="feat-token">${tok}</span><span class="feat-score ai">+${sc.toFixed(3)}</span></div>`
+      ).join('')
+    : '<div style="color:#bbb;font-size:11px">—</div>';
+
+  g('feat-human').innerHTML = toHuman.length
+    ? toHuman.map(([tok, sc]) =>
+        `<div class="feat-item"><span class="feat-token">${tok}</span><span class="feat-score human">${sc.toFixed(3)}</span></div>`
+      ).join('')
+    : '<div style="color:#bbb;font-size:11px">—</div>';
+}
+
+function renderSignals(hs) {
+  const strong = hs.strong_signals ?? [];
+  const weak   = hs.weak_signals   ?? [];
+  const el     = g('signals-content');
+  if (!strong.length && !weak.length) {
+    el.innerHTML = '<div style="color:#bbb;font-size:11px">Жодних human-сигналів не виявлено</div>';
+    return;
+  }
+  const tags = [
+    ...strong.map(s => `<span class="sig-tag">${s}</span>`),
+    ...weak.map(s =>   `<span class="sig-tag weak">${s}</span>`),
+  ].join('');
+  el.innerHTML = `<div class="signals-grid">${tags}</div>`;
+  if (hs.penalty > 0) {
+    el.innerHTML += `<div style="margin-top:5px;font-size:11px;color:#666">Penalty applied: −${(hs.penalty*100).toFixed(0)}% from raw score</div>`;
+  }
+}
+
+function renderChunks(chunks) {
+  const el = g('chunks-content');
+  if (!chunks.length) { el.innerHTML = '<div style="color:#bbb;font-size:11px">—</div>'; return; }
+  el.innerHTML = chunks.map(c => {
+    const rb = c.roberta != null ? `RoBERTa: ${pct(c.roberta)}` : 'RoBERTa: n/a';
+    const notes = c.style_notes?.length
+      ? `<div class="chunk-notes">${c.style_notes.join(' ')}</div>` : '';
+    return `<div class="chunk-item${c.disagreement ? ' disagree' : ''}">
+      <div class="chunk-hdr">
+        <span class="chunk-idx">#${c.index + 1}</span>
+        <span class="chunk-scores">
+          Ensemble: <b>${pct(c.ensemble)}</b>
+          &nbsp;·&nbsp; ${rb}
+          &nbsp;·&nbsp; TF-IDF: ${pct(c.tfidf)}
+          &nbsp;·&nbsp; ${c.word_count}w
+          ${c.disagreement ? '&nbsp;<b style="color:#b26a00">⚡ disagree</b>' : ''}
+        </span>
+      </div>
+      <div class="chunk-text">${c.text.replace(/</g,'&lt;')}</div>
+      ${notes}
+    </div>`;
+  }).join('');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+checkHealth();
+</script>
+</body>
+</html>
