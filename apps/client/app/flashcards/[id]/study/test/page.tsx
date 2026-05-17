@@ -100,8 +100,9 @@ export default function TestStudyPage() {
     const pct = Math.round((score / total) * 100);
 
     return (
-      <div className="page-shell max-w-2xl">
-        <div className="flex items-center justify-between mb-8">
+      <div className="page-shell">
+        <div className="max-w-2xl mx-auto">
+      <div className="flex items-center justify-between mb-8">
           <p className="text-sm font-medium text-neutral-950">{set.title}</p>
         </div>
 
@@ -147,13 +148,14 @@ export default function TestStudyPage() {
           </Link>
         </div>
       </div>
+      </div>
     );
   }
 
   const answered = Object.keys(answers).length;
 
   return (
-    <div className="page-shell max-w-2xl">
+    <div className="page-shell">
       <Breadcrumbs
         className="mb-5"
         items={[
@@ -162,6 +164,7 @@ export default function TestStudyPage() {
           { label: "Тест" },
         ]}
       />
+      <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <p className="text-sm font-medium text-neutral-950">{set.title}</p>
         <span className="text-sm text-neutral-400">{answered} / {questions.length} відповідей</span>
@@ -181,7 +184,7 @@ export default function TestStudyPage() {
                   {q.options.map((option) => (
                     <label
                       key={option}
-                      className="flex items-center gap-3 p-3 border border-neutral-200 cursor-pointer hover:border-neutral-950 transition-colors text-sm"
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm transition-all hover:border-teal-400 hover:bg-teal-50/50"
                     >
                       <input
                         type="radio"
@@ -189,7 +192,7 @@ export default function TestStudyPage() {
                         value={option}
                         checked={answers[q.card.id] === option}
                         onChange={() => setAnswers((prev) => ({ ...prev, [q.card.id]: option }))}
-                        className="accent-neutral-950"
+                        className="accent-teal-600"
                       />
                       {option}
                     </label>
@@ -204,7 +207,7 @@ export default function TestStudyPage() {
                     placeholder="Введіть відповідь..."
                     value={answers[q.card.id] ?? ""}
                     onChange={(e) => setAnswers((prev) => ({ ...prev, [q.card.id]: e.target.value }))}
-                    className="w-full border border-neutral-300 px-4 py-3 text-sm outline-none focus:border-neutral-950 transition-colors"
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition-all focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20"
                   />
                   <p className="mt-1 text-xs text-neutral-400">Вільна відповідь — регістр не враховується</p>
                 </div>
@@ -219,6 +222,7 @@ export default function TestStudyPage() {
           </Button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

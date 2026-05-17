@@ -47,6 +47,39 @@ router.post("/", requireAuth, async (request: Request, response: Response) => {
   }
 });
 
+// GET /tests/all — public, returns all tests with owner info; supports ?q= search
+router.get("/all", async (request: Request, response: Response) => {
+  try {
+    const q = typeof request.query.q === "string" && request.query.q.trim() ? request.query.q.trim() : undefined;
+    const tests = await testService.getAllTests(q);
+    response.status(HTTP_STATUS.OK).json(tests);
+  } catch {
+    response.status(HTTP_STATUS.INTERNAL).json({ error: "Failed to fetch tests" });
+  }
+});
+
+// GET /tests/:id/my-submission — auth required, returns the caller's own submission for a test (or null)
+router.get("/:id/my-submission", requireAuth, async (request: Request, response: Response) => {
+  try {
+    const { userId } = request as AuthenticatedRequest;
+    const submission = await testService.getMySubmissionForTest(request.params.id, userId);
+    response.status(HTTP_STATUS.OK).json(submission ?? null);
+  } catch {
+    response.status(HTTP_STATUS.INTERNAL).json({ error: "Failed to fetch submission" });
+  }
+});
+
+// GET /tests/my-submissions — auth required, returns caller's own submissions
+router.get("/my-submissions", requireAuth, async (request: Request, response: Response) => {
+  try {
+    const { userId } = request as AuthenticatedRequest;
+    const submissions = await testService.getMySubmissions(userId);
+    response.status(HTTP_STATUS.OK).json(submissions);
+  } catch {
+    response.status(HTTP_STATUS.INTERNAL).json({ error: "Failed to fetch submissions" });
+  }
+});
+
 // GET /tests/:id — public (shareable link)
 router.get("/:id", async (request: Request, response: Response) => {
   try {

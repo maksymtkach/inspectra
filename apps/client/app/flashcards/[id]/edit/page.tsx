@@ -12,7 +12,7 @@ interface CardDraft { draftId: string; faces: FaceDraft[] }
 
 const FIELD_CLASS =
   "border-0 border-b border-neutral-200 bg-transparent px-0 py-1.5 text-sm text-neutral-950 " +
-  "placeholder:text-neutral-400 focus:border-neutral-950 outline-none transition-colors w-full";
+  "placeholder:text-neutral-400 focus:border-teal-500 outline-none transition-colors w-full";
 
 export default function EditFlashcardSetPage() {
   const { id } = useParams<{ id: string }>();
@@ -208,14 +208,14 @@ export default function EditFlashcardSetPage() {
           <button
             type="button"
             onClick={addCard}
-            className="w-full flex items-center justify-center gap-2 border border-dashed border-neutral-300 py-4 text-sm text-neutral-400 hover:border-neutral-950 hover:text-neutral-950 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-4 text-sm text-slate-400 transition-all hover:border-slate-500 hover:text-slate-700"
           >
             <Plus size={15} />
             Додати картку
           </button>
         </div>
 
-        {error && <div className="p-3 border border-red-200 bg-red-50 text-red-700 text-sm">{error}</div>}
+        {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
         <div className="flex items-center justify-end gap-3 border-t border-neutral-100 pt-5">
           <Button type="button" variant="outline" onClick={() => router.back()}>Скасувати</Button>

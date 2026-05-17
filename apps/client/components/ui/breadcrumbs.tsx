@@ -13,18 +13,18 @@ export interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
   return (
-    <nav className={`flex items-center gap-1.5 text-xs text-neutral-400 ${className}`}>
+    <nav className={`flex items-center gap-1.5 text-sm text-slate-500 ${className}`}>
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         return (
           <span key={index} className="flex items-center gap-1.5">
-            {index > 0 && <ChevronRight size={12} className="shrink-0" />}
+            {index > 0 && <ChevronRight size={13} className="shrink-0 text-slate-400" />}
             {item.href && !isLast ? (
-              <Link href={item.href} className="hover:text-neutral-950 transition-colors">
+              <Link href={item.href} className="transition-colors hover:text-teal-600">
                 {item.label}
               </Link>
             ) : (
-              <span className={isLast ? "text-neutral-600" : ""}>{item.label}</span>
+              <span className={isLast ? "text-slate-800 font-semibold" : ""}>{item.label}</span>
             )}
           </span>
         );

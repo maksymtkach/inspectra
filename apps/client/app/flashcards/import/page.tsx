@@ -130,10 +130,10 @@ export default function ImportFlashcardsPage() {
                 key={p.key}
                 type="button"
                 onClick={() => applyPreset(p.key)}
-                className={`text-xs px-3 py-1.5 border transition-colors ${
+                className={`rounded-xl border px-3 py-1.5 text-xs transition-all ${
                   preset === p.key
-                    ? "border-neutral-950 bg-neutral-950 text-white"
-                    : "border-neutral-200 text-neutral-500 hover:border-neutral-950 hover:text-neutral-950"
+                    ? "border-teal-600 bg-teal-600 text-white"
+                    : "border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-900"
                 }`}
               >
                 {p.label}
@@ -150,7 +150,7 @@ export default function ImportFlashcardsPage() {
                 <select
                   value={faceSep}
                   onChange={(e) => setFaceSep(e.target.value)}
-                  className="border border-neutral-200 px-3 py-1.5 text-sm outline-none focus:border-neutral-950 bg-white"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm outline-none transition-all focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20"
                 >
                   {SEP_OPTIONS.filter((o) => o.value !== cardSep).map((o) => (
                     <option key={o.label} value={o.value}>{o.label}</option>
@@ -164,7 +164,7 @@ export default function ImportFlashcardsPage() {
                 <select
                   value={cardSep}
                   onChange={(e) => setCardSep(e.target.value)}
-                  className="border border-neutral-200 px-3 py-1.5 text-sm outline-none focus:border-neutral-950 bg-white"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm outline-none transition-all focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20"
                 >
                   {SEP_OPTIONS.filter((o) => o.value !== faceSep).map((o) => (
                     <option key={o.label} value={o.value}>{o.label}</option>
@@ -194,7 +194,7 @@ export default function ImportFlashcardsPage() {
                 : "apple\tяблуко\nbanana\tбанан\ncherry\tвишня"
             }
             rows={8}
-            className="w-full border border-neutral-200 px-4 py-3 text-sm font-mono outline-none focus:border-neutral-950 transition-colors resize-y placeholder:text-neutral-300"
+            className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-mono outline-none transition-all focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20 resize-y placeholder:text-slate-300"
           />
           <p className="text-xs text-neutral-400 mt-1">
             {preset === "quizlet"
@@ -235,7 +235,7 @@ export default function ImportFlashcardsPage() {
             <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-400 mb-2">
               Попередній перегляд
             </p>
-            <div className="border border-neutral-100 overflow-hidden">
+            <div className="overflow-hidden rounded-2xl border border-slate-100">
               {/* Header */}
               <div className="flex border-b border-neutral-100 bg-neutral-50">
                 <div className="w-8 shrink-0 border-r border-neutral-100" />

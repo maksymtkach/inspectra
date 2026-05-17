@@ -1,19 +1,5 @@
 import Link from "next/link";
 
-const PRODUCT_CAPABILITIES = [
-  {
-    value: "Тести",
-    label: "структура, правила проходження, посилання для респондентів",
-  },
-  {
-    value: "Відповіді",
-    label: "збір коротких, закритих і розгорнутих відповідей",
-  },
-  {
-    value: "Аналіз",
-    label: "перевірка тексту на ознаки ШІ з поясненнями і сигналами",
-  },
-];
 
 const PRODUCT_SECTIONS = [
   {
@@ -30,11 +16,6 @@ const PRODUCT_SECTIONS = [
   },
 ];
 
-const PLATFORM_FITS = [
-  "викладачам і школам для перевірки письмових відповідей",
-  "командам, яким потрібен окремий інструмент для аналізу тексту",
-  "внутрішнім опитуванням, де важливі і структура тесту, і перегляд результатів",
-];
 
 const WORKFLOW_STEPS = [
   {
@@ -56,22 +37,18 @@ const WORKFLOW_STEPS = [
 
 export default function HomePage() {
   return (
-    <main className="min-h-[calc(100vh-56px)] bg-[#f3f1eb] text-[#111111]">
-      <section className="border-b border-neutral-300 bg-[linear-gradient(180deg,#f7f4ee_0%,#ece7dc_100%)]">
+    <main className="min-h-[calc(100vh-56px)] bg-white text-slate-900">
+      <section className="border-b border-slate-200 bg-gradient-to-b from-teal-50 to-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:px-8 lg:grid-cols-[minmax(0,1.1fr)_430px] lg:gap-12 lg:px-10 lg:py-20">
           <div className="min-w-0">
-            <div className="mb-5 inline-flex border border-neutral-400 bg-white px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-600">
-              Inspectra / тести та аналіз тексту
+            <div className="mb-5 inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-teal-700">
+              Inspectra · тести, картки та аналіз текстів
             </div>
             <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[1] tracking-[-0.05em] text-neutral-950 sm:text-6xl lg:text-7xl lg:leading-[0.96]">
-              Платформа, де оцінювання і перевірка тексту працюють як одна
-              система.
+              Тести, картки та перевірка текстів на ознаки ШІ.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-neutral-700 sm:text-lg">
-              Inspectra це платформа для тих, кому потрібно не просто зібрати
-              відповіді, а й оцінити текстові матеріали в одному середовищі:
-              створити тест, отримати відповіді, відкрити результати і
-              перевірити тексти на ознаки ШІ-генерації.
+              Створюйте навчальні матеріали, збирайте відповіді та перевіряйте тексти на ознаки ШІ без перемикання між інструментами.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -79,13 +56,13 @@ export default function HomePage() {
                 href="/auth/register"
                 className="surface-primary inline-flex items-center justify-center px-5 py-3 text-sm font-medium"
               >
-                Зареєструватися в Inspectra
+                Почати роботу
               </Link>
               <Link
                 href="/auth/login"
                 className="surface-secondary inline-flex items-center justify-center px-5 py-3 text-sm font-medium"
               >
-                Увійти в платформу
+                Увійти
               </Link>
               <Link
                 href="/detector"
@@ -96,95 +73,59 @@ export default function HomePage() {
             </div>
 
             <div className="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-500">
-              Початок роботи: реєстрація → створення тесту → збір відповідей →
-              аналіз тексту
+              Початок роботи: реєстрація · створення тесту · збір відповідей · аналіз тексту
             </div>
           </div>
 
-          <div className="grid min-w-0 gap-3">
-            <div className="border border-[#c9bea9] bg-[#f8f4eb] p-6">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-500">
-                Основний сценарій
-              </div>
-              <div className="mt-6 grid gap-4">
-                <div className="min-w-0 border border-[#d8cfbf] bg-white px-4 py-4">
-                  <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-500">
-                    Запуск
-                  </div>
-                  <p className="mt-2 text-lg font-medium leading-snug text-neutral-950">
-                    Тести
-                  </p>
-                  <p className="mt-1 text-sm leading-6 text-neutral-600">
-                    Створення структури, запрошення респондентів, керування
-                    відповідями.
-                  </p>
-                </div>
-                <div className="min-w-0 border border-[#d8cfbf] bg-white px-4 py-4">
-                  <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-500">
-                    Аналіз
-                  </div>
-                  <p className="mt-2 text-lg font-medium leading-snug text-neutral-950">
-                    Детектор ШІ
-                  </p>
-                  <p className="mt-1 text-sm leading-6 text-neutral-600">
-                    Імовірність, фрагменти, попередження й технічні сигнали в
-                    одному поданні.
-                  </p>
-                </div>
-              </div>
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-400">
+              Що всередині
             </div>
-
-            <div className="border border-neutral-300 bg-white">
-              {PRODUCT_CAPABILITIES.map((item, index) => (
-                <div
-                  key={item.value}
-                  className={`grid min-w-0 gap-2 px-4 py-4 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-start ${
-                    index !== PRODUCT_CAPABILITIES.length - 1 ? "border-b border-neutral-200" : ""
-                  }`}
-                >
-                  <div className="text-lg font-semibold tracking-[-0.03em] text-neutral-950">
-                    {item.value}
-                  </div>
-                  <p className="text-sm leading-6 text-neutral-600">
-                    {item.label}
-                  </p>
+            <div className="mt-5 space-y-5">
+              <div className="flex gap-4">
+                <span className="font-mono text-sm font-medium text-teal-600 shrink-0 pt-0.5">01</span>
+                <div>
+                  <p className="font-medium text-neutral-950">Конструктор тестів</p>
+                  <p className="mt-1 text-sm leading-6 text-neutral-500">Різні типи питань, обмеження часу, збір відповідей і перевірка — в одному інструменті.</p>
                 </div>
-              ))}
+              </div>
+              <div className="border-t border-slate-100" />
+              <div className="flex gap-4">
+                <span className="font-mono text-sm font-medium text-teal-600 shrink-0 pt-0.5">02</span>
+                <div>
+                  <p className="font-medium text-neutral-950">Навчальні картки</p>
+                  <p className="mt-1 text-sm leading-6 text-neutral-500">Набори з будь-якою кількістю сторін і п'ять режимів навчання під різні цілі.</p>
+                </div>
+              </div>
+              <div className="border-t border-slate-100" />
+              <div className="flex gap-4">
+                <span className="font-mono text-sm font-medium text-teal-600 shrink-0 pt-0.5">03</span>
+                <div>
+                  <p className="font-medium text-neutral-950">Детектор ШІ</p>
+                  <p className="mt-1 text-sm leading-6 text-neutral-500">Ймовірність ШІ-походження, впевненість моделі й поведінка набору тексту для кожної відповіді.</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="border-b border-neutral-300 bg-[#f8f6f1]">
+      <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto max-w-7xl px-5 py-12 md:px-8 lg:px-10 lg:py-16">
-          <div className="mb-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
-            <div className="min-w-0 max-w-2xl">
-              <div className="font-mono text-xs uppercase tracking-[0.18em] text-neutral-500">
-                Чому це працює
-              </div>
-              <h2 className="mt-2 text-balance text-3xl font-semibold tracking-[-0.03em] text-neutral-950">
-                Inspectra пояснює свій сценарій одразу на старті.
-              </h2>
+          <div className="mb-8">
+            <div className="font-mono text-xs uppercase tracking-[0.18em] text-neutral-500">
+              Принципи
             </div>
-            <div className="min-w-0 border border-[#d8cfbf] bg-[#f3ede1] px-5 py-5">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-500">
-                Кому підходить
-              </div>
-              <div className="mt-3 space-y-2">
-                {PLATFORM_FITS.map((item) => (
-                  <p key={item} className="text-sm leading-7 text-neutral-700">
-                    {item}
-                  </p>
-                ))}
-              </div>
-            </div>
+            <h2 className="mt-2 max-w-2xl text-balance text-3xl font-semibold tracking-[-0.03em] text-neutral-950">
+              Інструмент, зібраний навколо одного сценарію.
+            </h2>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
             {PRODUCT_SECTIONS.map((section) => (
               <article
                 key={section.title}
-                className="min-w-0 border border-neutral-300 bg-white p-6"
+                className="min-w-0 rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
               >
                 <h3 className="text-balance text-xl font-medium leading-snug tracking-[-0.02em] text-neutral-950">
                   {section.title}
@@ -198,7 +139,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-b border-neutral-300 bg-[#ebe5d8]">
+      <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-5 py-12 md:px-8 lg:px-10 lg:py-16">
           <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-12">
             <div className="min-w-0">
@@ -209,7 +150,7 @@ export default function HomePage() {
                 Від конструктора до висновку без зміни контексту.
               </h2>
               <p className="mt-4 text-sm leading-7 text-neutral-700">
-                Лендинг тепер пояснює, навіщо існує Inspectra, а всередині
+                Головна сторінка пояснює, навіщо існує Inspectra, а всередині
                 продукту користувач одразу потрапляє у функціональні розділи.
               </p>
             </div>
@@ -218,9 +159,9 @@ export default function HomePage() {
               {WORKFLOW_STEPS.map((step) => (
                 <div
                   key={step.index}
-                  className="grid min-w-0 gap-4 border border-[#d0c5b3] bg-[#f7f3ea] px-5 py-5 md:grid-cols-[72px_minmax(0,1fr)] md:items-start"
+                  className="grid min-w-0 gap-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-5 transition-shadow hover:shadow-sm md:grid-cols-[72px_minmax(0,1fr)] md:items-start"
                 >
-                  <div className="font-mono text-xl tracking-[-0.03em] text-[#9e8d72]">
+                  <div className="font-mono text-xl tracking-[-0.03em] text-teal-600">
                     {step.index}
                   </div>
                   <div className="min-w-0">
@@ -238,15 +179,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[#f3f1eb]">
+      <section className="bg-slate-50">
         <div className="mx-auto max-w-7xl px-5 py-12 md:px-8 lg:px-10 lg:py-16">
-          <div className="grid gap-4 border border-neutral-950 bg-white p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:p-8">
+          <div className="grid gap-4 rounded-2xl border border-neutral-950 bg-white p-6 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:p-8">
             <div className="min-w-0">
               <div className="font-mono text-xs uppercase tracking-[0.18em] text-neutral-500">
                 Почати роботу
               </div>
               <h2 className="mt-2 text-balance text-3xl font-semibold tracking-[-0.03em] text-neutral-950">
-                Створіть акаунт і заходьте одразу в розділ, який має сенс для
+                Зареєструйтесь і переходьте одразу в розділ, який потрібен для
                 поточної задачі.
               </h2>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-neutral-600">
@@ -261,13 +202,13 @@ export default function HomePage() {
                 href="/auth/register"
                 className="surface-primary inline-flex items-center justify-center px-5 py-3 text-sm font-medium"
               >
-                Зареєструватися
+                Почати роботу
               </Link>
               <Link
                 href="/auth/login"
                 className="surface-secondary inline-flex items-center justify-center px-5 py-3 text-sm font-medium"
               >
-                Увійти в Inspectra
+                Увійти
               </Link>
               <Link
                 href="/detector"

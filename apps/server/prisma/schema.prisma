@@ -29,6 +29,7 @@ model Test {
   timeLimit                Int?            // minutes, null = no limit
   allowMultipleSubmissions Boolean         @default(false)
   strictModeEnabled        Boolean         @default(false)
+  isPublic                 Boolean         @default(false)
   createdAt                DateTime        @default(now())
   updatedAt                DateTime        @updatedAt
 }

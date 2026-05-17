@@ -79,6 +79,7 @@ export function mapPrismaTest(record: {
   timeLimit?: number | null;
   allowMultipleSubmissions?: boolean;
   strictModeEnabled?: boolean;
+  isPublic?: boolean;
   createdAt: Date;
   updatedAt: Date;
   _count?: { submissions: number };
@@ -94,6 +95,7 @@ export function mapPrismaTest(record: {
     timeLimit: record.timeLimit ?? null,
     allowMultipleSubmissions: record.allowMultipleSubmissions ?? false,
     strictModeEnabled: record.strictModeEnabled ?? false,
+    isPublic: record.isPublic ?? false,
     submissionCount: record._count?.submissions,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

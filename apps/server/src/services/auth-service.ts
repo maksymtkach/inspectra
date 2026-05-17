@@ -34,6 +34,6 @@ export class AuthService {
     if (!passwordMatches) throw new Error("Invalid email or password");
 
     const accessToken = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: JWT_EXPIRY });
-    return { accessToken, userId: user.id };
+    return { accessToken, userId: user.id, name: user.name };
   }
 }

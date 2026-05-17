@@ -20,6 +20,7 @@ type PrismaFlashcardSetRecord = {
   title: string;
   description: string;
   ownerId: string;
+  owner?: { name: string } | null;
   cards: PrismaFlashcardRecord[];
   createdAt: Date;
   updatedAt: Date;
@@ -46,6 +47,7 @@ function mapSet(set: PrismaFlashcardSetRecord): FlashcardSet {
     title: set.title,
     description: set.description,
     ownerId: set.ownerId,
+    ownerName: set.owner?.name,
     cards: set.cards.map(mapCard),
     createdAt: set.createdAt.toISOString(),
     updatedAt: set.updatedAt.toISOString(),
@@ -57,10 +59,35 @@ function normalizeFaces(faces: FlashcardFace[]): FlashcardFace[] {
 }
 
 export class FlashcardService {
+  async getAllSets(q?: string): Promise<FlashcardSet[]> {
+    const where = q
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" as const } },
+            { description: { contains: q, mode: "insensitive" as const } },
+            { owner: { name: { contains: q, mode: "insensitive" as const } } },
+          ],
+        }
+      : undefined;
+
+    const sets = await prismaClient.flashcardSet.findMany({
+      where,
+      include: {
+        cards: { orderBy: { order: "asc" } },
+        owner: { select: { name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return (sets as unknown as PrismaFlashcardSetRecord[]).map(mapSet);
+  }
+
   async getAllSetsForUser(userId: string): Promise<FlashcardSet[]> {
     const sets = await prismaClient.flashcardSet.findMany({
       where: { ownerId: userId },
-      include: { cards: { orderBy: { order: "asc" } } },
+      include: {
+        cards: { orderBy: { order: "asc" } },
+        owner: { select: { name: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
     return (sets as unknown as PrismaFlashcardSetRecord[]).map(mapSet);

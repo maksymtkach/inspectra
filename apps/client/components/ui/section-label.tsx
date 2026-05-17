@@ -13,7 +13,7 @@ export function SectionLabel({
   return (
     <Tag
       {...(props as HTMLAttributes<HTMLElement>)}
-      className={`font-mono text-xs uppercase tracking-[0.16em] text-neutral-500 ${className}`}
+      className={`text-xs font-semibold uppercase tracking-widest text-slate-400 ${className}`}
     >
       {children}
     </Tag>

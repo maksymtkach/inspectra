@@ -66,6 +66,9 @@ export const ApiClient = {
   },
 
   tests: {
+    getAllPublic: (q?: string) =>
+      request<never, Test[]>("GET", q ? `${API_ROUTES.tests.all}?q=${encodeURIComponent(q)}` : API_ROUTES.tests.all),
+
     getAll: () =>
       request<never, Test[]>("GET", API_ROUTES.tests.list, undefined, true),
 
@@ -92,6 +95,17 @@ export const ApiClient = {
         true
       ),
 
+    getMySubmissions: () =>
+      request<never, (TestSubmission & { testTitle: string })[]>(
+        "GET",
+        API_ROUTES.tests.mySubmissions,
+        undefined,
+        true
+      ),
+
+    getMySubmissionForTest: (testId: string) =>
+      request<never, TestSubmission | null>("GET", API_ROUTES.tests.mySubmissionForTest(testId), undefined, true),
+
     reviewAnswer: (
       testId: string,
       submissionId: string,
@@ -112,6 +126,9 @@ export const ApiClient = {
   },
 
   flashcardSets: {
+    getAllPublic: (q?: string) =>
+      request<never, FlashcardSet[]>("GET", q ? `${API_ROUTES.flashcardSets.all}?q=${encodeURIComponent(q)}` : API_ROUTES.flashcardSets.all),
+
     getAll: () =>
       request<never, FlashcardSet[]>("GET", API_ROUTES.flashcardSets.list, undefined, true),
 

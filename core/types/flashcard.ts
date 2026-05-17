@@ -15,6 +15,7 @@ export interface FlashcardSet {
   title: string;
   description: string;
   ownerId: string;
+  ownerName?: string;
   cards: Flashcard[];
   createdAt: string;
   updatedAt: string;

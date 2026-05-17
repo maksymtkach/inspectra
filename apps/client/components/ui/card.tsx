@@ -7,7 +7,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 const PADDING: Record<string, string> = {
   none: "",
   sm: "p-3",
-  md: "p-4",
+  md: "p-5",
   lg: "p-6",
 };
 
@@ -20,7 +20,7 @@ export function Card({
   return (
     <div
       {...props}
-      className={`border border-neutral-200 bg-white ${PADDING[padding]} ${className}`}
+      className={`rounded-2xl border border-slate-100 bg-white shadow-sm ${PADDING[padding]} ${className}`}
     >
       {children}
     </div>

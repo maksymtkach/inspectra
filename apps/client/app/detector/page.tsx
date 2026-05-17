@@ -2,12 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiClient } from "@/lib/api-client";
+import { Button, Card, SectionLabel } from "@/components/ui";
 import type { AiDetectionResult, AiLabel } from "@core/types";
 
 type AiModelResult = NonNullable<AiDetectionResult["roberta"]>;
 
 const MODEL_ORDER = [
-  "human_vs_all_ai",
   "human_vs_gemini_generation",
   "human_vs_gpt_generation",
   "human_vs_gemini_paraphrase",
@@ -15,12 +15,24 @@ const MODEL_ORDER = [
 ];
 
 const MODEL_LABELS: Record<string, string> = {
-  human_vs_all_ai: "Широка TF-IDF модель",
-  human_vs_gemini_generation: "Детектор Gemini",
-  human_vs_gpt_generation: "Детектор GPT",
-  human_vs_gemini_paraphrase: "Детектор перефразування",
-  human_vs_gemini_humanized: "Детектор humanized-версій",
+  human_vs_gemini_generation: "Gemini",
+  human_vs_gpt_generation: "GPT",
+  human_vs_gemini_paraphrase: "Перефразування",
+  human_vs_gemini_humanized: "Гуманізований",
 };
+
+function translateWarning(warning: string): string {
+  const w = warning.toLowerCase();
+  if (w.includes("short_text") || w.includes("short text")) return "Текст короткий - результат менш надійний";
+  if (w.includes("models_disagree") || w.includes("model disagreement")) return "Моделі розходяться у висновку";
+  if (w.includes("chunk_variance_high") || w.includes("chunk scores vary")) return "Висока варіативність між фрагментами";
+  if (w.includes("style_bias") || w.includes("style bias")) return "Виявлено стильове зміщення";
+  if (w.includes("low_confidence") || w.includes("low confidence")) return "Низька впевненість моделі";
+  if (w.includes("named_entities") || w.includes("named entities")) return "Виявлено іменовані сутності без особистих ознак";
+  if (w.includes("generic") || w.includes("academic")) return "Узагальнений академічний стиль";
+  if (w.includes("unstable")) return "Нестабільний результат";
+  return warning;
+}
 
 const HUMAN_SIGNAL_LABELS: Record<string, string> = {
   direct_quotes: "прямі цитати",
@@ -74,12 +86,12 @@ function getExportFileName() {
 }
 
 function getVerdictAccent(result: AiDetectionResult | null) {
-  if (!result || isShortText(result)) return "#777777";
+  if (!result || isShortText(result)) return "#94a3b8";
   return VERDICT_COLORS[result.label];
 }
 
 function getVerdictLabel(result: AiDetectionResult | null) {
-  if (!result) return "Готово";
+  if (!result) return "-";
   if (isShortText(result)) return "?";
   if (result.label === "ai") return "ШІ";
   if (result.label === "human") return "Людина";
@@ -91,7 +103,7 @@ function isShortText(result: AiDetectionResult | null) {
 }
 
 function getVerdictDescription(result: AiDetectionResult | null) {
-  if (!result) return "Очікує текст для аналізу";
+  if (!result) return "Введіть текст і натисніть «Проаналізувати»";
   if (isShortText(result))
     return "Текст занадто короткий для надійного висновку";
   if (result.label === "uncertain") return "Висновок потребує обережності";
@@ -104,9 +116,9 @@ function getVerdictDescription(result: AiDetectionResult | null) {
 }
 
 function getConfidenceText(result: AiDetectionResult | null) {
-  if (!result) return "впевненість не обчислено";
+  if (!result) return null;
   if (isShortText(result)) return "потрібно більше тексту";
-  if (!result.confidence) return "впевненість не обчислено";
+  if (!result.confidence) return null;
   if (result.confidence >= 0.75) return "висока впевненість";
   if (result.confidence >= 0.55) return "середня впевненість";
   return "низька впевненість";
@@ -178,24 +190,20 @@ function formatSignalList(signals: string[]) {
 }
 
 function Scale({ score, accent }: { score: number; accent: string }) {
-  const position = Math.max(1, Math.min(99, score * 100));
   const aiPercent = Math.round(score * 100);
   const humanPercent = 100 - aiPercent;
 
   return (
     <div className="mt-4">
-      <div className="relative h-9">
-        <div className="absolute left-0 right-0 top-4 border-t border-neutral-300" />
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
         <div
-          className="absolute top-[9px] h-3.5 w-3.5 -translate-x-1/2 border border-white"
-          style={{ left: `${position}%`, backgroundColor: accent }}
+          className="h-full rounded-full transition-all duration-700"
+          style={{ width: `${aiPercent}%`, backgroundColor: accent }}
         />
-        <div className="absolute left-0 top-6 font-mono text-[11px] text-neutral-500">
-          Людина {humanPercent}%
-        </div>
-        <div className="absolute right-0 top-6 font-mono text-[11px] text-neutral-500">
-          ШІ {aiPercent}%
-        </div>
+      </div>
+      <div className="mt-1.5 flex justify-between text-xs text-slate-400">
+        <span>Людина {humanPercent}%</span>
+        <span>ШІ {aiPercent}%</span>
       </div>
     </div>
   );
@@ -210,10 +218,10 @@ function TechnicalLine({
 }) {
   return (
     <div className="grid grid-cols-[1fr_auto] gap-4 py-1.5 text-sm">
-      <div className="truncate text-neutral-700">{name}</div>
-      <div className="whitespace-nowrap font-mono text-neutral-950">
+      <div className="truncate text-slate-600">{name}</div>
+      <div className="whitespace-nowrap font-mono text-slate-900">
         {model.ai_score.toFixed(2)}{" "}
-        <span className="text-neutral-400">-&gt;</span>{" "}
+        <span className="text-slate-400">→</span>{" "}
         {getModelVerdictText(model.predicted_class)}
       </div>
     </div>
@@ -225,76 +233,80 @@ function TechnicalDetails({ result }: { result: AiDetectionResult | null }) {
 
   if (!result) {
     return (
-      <div className="border-t border-neutral-200 pt-4">
-        <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
-          Модельний сигнал
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-neutral-500">
-          Дані RoBERTa, TF-IDF і фрагментного аналізу з'являться після обробки.
+      <Card padding="md" className="mt-4">
+        <SectionLabel as="h3" className="mb-2">Модельний сигнал</SectionLabel>
+        <p className="text-sm leading-6 text-slate-400">
+          Дані RoBERTa, TF-IDF і фрагментного аналізу з&apos;являться після обробки.
         </p>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="border-t border-neutral-200 pt-4">
-      <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
-        Модельний сигнал
-      </h3>
+    <Card padding="md" className="mt-4">
+      <SectionLabel as="h3" className="mb-3">Модельні сигнали</SectionLabel>
 
-      <div className="mt-3">
-        {result.roberta && (
-          <TechnicalLine name="RoBERTa" model={result.roberta} />
-        )}
-        {result.perModel &&
-          MODEL_ORDER.map((slug) => {
-            const model = result.perModel?.[slug];
-            if (!model) return null;
-            return (
-              <TechnicalLine
-                key={slug}
-                name={MODEL_LABELS[slug] ?? slug}
-                model={model}
-              />
-            );
-          })}
-      </div>
+      {result.roberta && (
+        <div className="mb-3">
+          <p className="mb-1.5 text-[10px] font-medium uppercase tracking-widest text-slate-400">
+            Трансформер
+          </p>
+          <TechnicalLine name="XLM-RoBERTa" model={result.roberta} />
+        </div>
+      )}
+
+      {result.perModel && (
+        <div className={result.roberta ? "border-t border-slate-100 pt-3" : ""}>
+          <p className="mb-1.5 text-[10px] font-medium uppercase tracking-widest text-slate-400">
+            Лексичний аналіз
+          </p>
+          <div className="divide-y divide-slate-100">
+            {MODEL_ORDER.map((slug) => {
+              const model = result.perModel?.[slug];
+              if (!model) return null;
+              return (
+                <TechnicalLine
+                  key={slug}
+                  name={MODEL_LABELS[slug] ?? slug}
+                  model={model}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {result.analysis && (
-        <div className="mt-4 border-t border-neutral-200 pt-3 text-sm">
+        <div className="mt-3 border-t border-slate-100 pt-3 text-sm">
           <button
             type="button"
             onClick={() => setShowTextSignals((value) => !value)}
-            className="font-mono text-xs uppercase tracking-[0.14em] text-neutral-500 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-950"
+            className="text-xs font-medium text-teal-600 hover:text-teal-700 transition-colors"
           >
-            {showTextSignals
-              ? "сховати ознаки тексту"
-              : "показати ознаки тексту"}
+            {showTextSignals ? "Сховати ознаки тексту ↑" : "Показати ознаки тексту ↓"}
           </button>
 
           {showTextSignals && (
-            <div className="mt-3 leading-6">
-              <div className="text-neutral-500">сильні людські ознаки</div>
-              <div className="text-neutral-900">
-                {formatSignalList(
-                  result.analysis.strong_human_signals_detected,
-                )}
+            <div className="mt-3 space-y-2 leading-6">
+              <div>
+                <span className="text-xs text-slate-400">Сильні людські ознаки: </span>
+                <span className="text-sm text-slate-700">
+                  {formatSignalList(result.analysis.strong_human_signals_detected)}
+                </span>
               </div>
               {result.analysis.weak_human_signals_detected.length > 0 && (
-                <>
-                  <div className="mt-2 text-neutral-500">слабкі ознаки</div>
-                  <div className="text-neutral-900">
-                    {formatSignalList(
-                      result.analysis.weak_human_signals_detected,
-                    )}
-                  </div>
-                </>
+                <div>
+                  <span className="text-xs text-slate-400">Слабкі ознаки: </span>
+                  <span className="text-sm text-slate-700">
+                    {formatSignalList(result.analysis.weak_human_signals_detected)}
+                  </span>
+                </div>
               )}
             </div>
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -304,41 +316,39 @@ function ChunkSummary({ result }: { result: AiDetectionResult | null }) {
   const isMultiChunk = chunks.length > 1;
 
   return (
-    <div className="mt-5 border-t border-neutral-200 pt-4">
-      <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
-        Фрагменти
-      </h3>
-      <div className="mt-3 space-y-1.5">
+    <Card padding="md" className="mt-4">
+      <SectionLabel as="h3" className="mb-3">Фрагменти</SectionLabel>
+      <div className="mb-3 flex items-center gap-4 text-xs text-slate-400">
+        <span className="flex items-center gap-1.5"><span className="h-1.5 w-3 rounded-full bg-red-400" />висока ймовірність</span>
+        <span className="flex items-center gap-1.5"><span className="h-1.5 w-3 rounded-full bg-amber-400" />середня</span>
+        <span className="flex items-center gap-1.5"><span className="h-1.5 w-3 rounded-full bg-green-400" />низька</span>
+        <span className="ml-auto flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />розхід моделей</span>
+      </div>
+      <div className="space-y-1.5">
         {chunks.slice(0, 6).map((chunk) => {
-          const statusLabel = isMultiChunk
-            ? chunk.disagreement
-              ? "конфлікт моделей"
-              : "узгоджено"
-            : chunk.disagreement
-              ? "RoBERTa ↔ TF-IDF розходяться"
-              : null;
+          const pct = Math.round(chunk.ensemble * 100);
+          const barColor = pct >= 70 ? "bg-red-400" : pct >= 45 ? "bg-amber-400" : "bg-green-400";
+          const dotColor = chunk.disagreement ? "bg-amber-400" : "bg-slate-300";
+          const dotTitle = chunk.disagreement
+            ? "RoBERTa і TF-IDF розходяться"
+            : "Моделі узгоджені";
 
           return (
-            <div
-              key={chunk.index}
-              className="grid grid-cols-[34px_1fr_auto] gap-3 text-xs leading-5"
-            >
-              <span className="font-mono text-neutral-400">
-                {chunk.index + 1}
-              </span>
-              <span className="truncate text-neutral-600">
-                {[statusLabel, ...chunk.style_notes.map(translateNote)]
-                  .filter(Boolean)
-                  .join("; ") || "—"}
-              </span>
-              <span className="font-mono text-neutral-950">
-                {chunk.ensemble.toFixed(2)}
-              </span>
+            <div key={chunk.index} className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5">
+              <span className="w-5 shrink-0 font-mono text-xs text-slate-400">{chunk.index + 1}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+              </div>
+              <span className="w-8 text-right font-mono text-xs text-slate-500">{pct}%</span>
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`}
+                title={dotTitle}
+              />
             </div>
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -405,71 +415,65 @@ export default function DetectorPage() {
   }
 
   return (
-    <main className="min-h-[calc(100vh-64px)] bg-[#fbfbfa] text-[#111111]">
-      <div className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-10 lg:px-10 lg:py-12">
+    <main>
+      <div className="page-shell">
         <header className="mb-8 md:mb-10">
-          <div className="font-mono text-xs uppercase tracking-[0.18em] text-neutral-500">
-            Inspectra / аналіз тексту
-          </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] md:text-4xl">
-            Аналіз походження тексту
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-neutral-600">
-            Перевіряйте окремі тексти на ознаки ШІ-генерації й отримуйте
-            зрозумілий висновок разом із технічними сигналами моделей.
+          <SectionLabel as="div" className="mb-1">Inspectra / аналіз тексту</SectionLabel>
+          <h1 className="page-title">Детектор ШІ-тексту</h1>
+          <p className="page-intro">
+            Перевіряйте тексти на ознаки ШІ-генерації й отримуйте зрозумілий висновок разом із технічними сигналами моделей.
           </p>
         </header>
 
-        <div className="grid gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_400px] min-[900px]:items-start">
-          <section
-            className={result ? "order-2 min-[900px]:order-1" : "order-1"}
-          >
+        <div className="grid gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_380px] min-[900px]:items-start">
+          {/* Input section */}
+          <section className={result ? "order-2 min-[900px]:order-1" : "order-1"}>
             <form onSubmit={handleDetect}>
-              <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <label className="block font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
-                    Текст
-                  </label>
-                  <div className="mt-2 font-mono text-xs text-neutral-500">
-                    {wordCount} слів ·{" "}
-                    {chunkCount > 0 ? pluralChunks(chunkCount) : "0 фрагментів"}{" "}
-                    ·{" "}
-                    {isLoading
-                      ? "обробка"
-                      : result
-                        ? "аналіз завершено"
-                        : "очікує запуску"}
+              <Card padding="none" className="overflow-hidden">
+                <div className="border-b border-slate-100 px-5 py-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">Текст для аналізу</p>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {wordCount} слів
+                        {chunkCount > 0 && ` · ${pluralChunks(chunkCount)}`}
+                        {" · "}
+                        {isLoading ? "обробка..." : result ? "аналіз завершено" : "очікує запуску"}
+                      </p>
+                    </div>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      disabled={isLoading || wordCount === 0}
+                    >
+                      {isLoading ? "Аналіз..." : "Проаналізувати"}
+                    </Button>
                   </div>
                 </div>
-                <button
-                  type="submit"
-                  disabled={isLoading || wordCount === 0}
-                  className="w-fit border border-neutral-950 bg-neutral-950 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:border-neutral-300 disabled:bg-transparent disabled:text-neutral-400"
-                >
-                  {isLoading ? "Аналіз триває" : "Проаналізувати"}
-                </button>
-              </div>
-              <textarea
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                className="h-[calc(100vh-250px)] min-h-[300px] w-full resize-y border-0 border-y border-neutral-300 bg-white/30 px-0 py-5 text-[17px] leading-8 text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-neutral-900"
-                placeholder="Вставте есе, статтю, відповідь або інший текст для перевірки."
-                required
-              />
+                <textarea
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  className="h-[calc(100vh-300px)] min-h-[280px] w-full resize-y bg-white px-5 py-5 text-[17px] leading-8 text-slate-900 outline-none placeholder:text-slate-300 focus:bg-white"
+                  placeholder="Вставте есе, статтю, відповідь або інший текст для перевірки..."
+                  required
+                />
+                <div className="border-t border-slate-100 px-5 py-2.5">
+                  <p className="text-xs text-slate-400">
+                    Довший текст дає стабільніший висновок. Рекомендовано від 100 слів.
+                  </p>
+                </div>
+              </Card>
 
-              <div className="mt-3 border-b border-neutral-200 pb-3 font-mono text-xs text-neutral-500">
-                Обробка виконується фрагментами; довший текст дає стабільніший
-                висновок.
-              </div>
+              {error && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
+                  {error}
+                </div>
+              )}
             </form>
-
-            {error && (
-              <div className="mt-5 border-l-2 border-[#B0893B] pl-4 text-sm leading-6 text-neutral-700">
-                {error}
-              </div>
-            )}
           </section>
 
+          {/* Result aside */}
           <aside
             className={
               result
@@ -477,78 +481,76 @@ export default function DetectorPage() {
                 : "order-2 min-[900px]:sticky min-[900px]:top-5"
             }
           >
-            <section className="border-y border-neutral-300 py-5">
-              <div className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-500">
-                Вердикт
-              </div>
+            {/* Verdict card */}
+            <Card padding="lg">
+              <SectionLabel as="div" className="mb-3">Вердикт</SectionLabel>
+
               <div
-                className="mt-3 text-5xl font-semibold leading-none tracking-[-0.05em]"
+                className="text-5xl font-semibold leading-none tracking-[-0.04em]"
                 style={{ color: accent }}
               >
                 {getVerdictLabel(result)}
               </div>
-              <div className="mt-3 text-base leading-7 text-neutral-950">
+
+              <p className="mt-3 text-base font-medium leading-6 text-slate-800">
                 {getVerdictDescription(result)}
-              </div>
-              <div className="mt-1 text-sm text-neutral-500">
-                {getConfidenceText(result)}
-              </div>
+              </p>
+
+              {getConfidenceText(result) && (
+                <p className="mt-1 text-sm text-slate-400">{getConfidenceText(result)}</p>
+              )}
 
               <Scale score={score} accent={accent} />
 
               {result?.warnings && result.warnings.length > 0 && (
-                <div className="mt-4 space-y-1.5">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {result.warnings.map((warning, i) => (
-                    <div
+                    <span
                       key={i}
-                      className="border-l-2 border-[#B0893B] pl-3 font-mono text-[11px] leading-5 text-neutral-600"
+                      className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-700"
                     >
-                      {warning}
-                    </div>
+                      ⚠ {translateWarning(warning)}
+                    </span>
                   ))}
                 </div>
               )}
 
-              <div className="mt-4 border-t border-neutral-200 pt-3 text-sm leading-6 text-neutral-700">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
-                  причина
-                </span>
-                <span className="mt-1 block">{getExplanation(result)}</span>
+              <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3">
+                <p className="mb-1 text-xs font-medium text-slate-400">Пояснення</p>
+                <p className="text-sm leading-6 text-slate-700">{getExplanation(result)}</p>
               </div>
 
-              <div className="mt-4 border-t border-neutral-200 pt-4">
-                <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
-                  json результат
-                </div>
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                  <button
+              {/* Export */}
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <SectionLabel as="div" className="mb-3">Експорт JSON</SectionLabel>
+                <div className="flex gap-2">
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => void handleCopyJson()}
                     disabled={!result}
-                    className="w-full border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-950 hover:text-neutral-950 disabled:cursor-not-allowed disabled:text-neutral-300 sm:w-auto"
+                    className="flex-1 justify-center"
                   >
-                    Копіювати JSON
-                  </button>
-                  <button
+                    Копіювати
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={handleDownloadJson}
                     disabled={!result}
-                    className="w-full border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-950 hover:text-neutral-950 disabled:cursor-not-allowed disabled:text-neutral-300 sm:w-auto"
+                    className="flex-1 justify-center"
                   >
-                    Завантажити JSON
-                  </button>
+                    Завантажити
+                  </Button>
                 </div>
-                <p className="mt-2 text-sm leading-6 text-neutral-500">
-                  Експорт містить вхідний текст, базову статистику і повний
-                  технічний результат моделі.
-                </p>
                 {exportMessage && (
-                  <p className="mt-2 text-sm leading-6 text-neutral-700">
-                    {exportMessage}
-                  </p>
+                  <p className="mt-2 text-xs text-slate-500">{exportMessage}</p>
                 )}
               </div>
-            </section>
+            </Card>
+
             <TechnicalDetails result={result} />
             <ChunkSummary result={result} />
           </aside>

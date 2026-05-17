@@ -18,7 +18,7 @@ COPY apps/model/requirements.serve.txt /tmp/requirements.serve.txt
 RUN pip install --upgrade pip && pip install -r /tmp/requirements.serve.txt
 
 COPY apps/model/src/ ./src/
-COPY research/src/text_cleaning.py ./src/text_cleaning.py
+COPY research/src/ ./src/
 COPY research/scripts/serve_api.py ./scripts/serve_api.py
 COPY research/config/ ./config/
 

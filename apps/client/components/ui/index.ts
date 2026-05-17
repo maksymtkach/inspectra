@@ -21,3 +21,6 @@ export type { SelectProps } from "./select";
 
 export { Breadcrumbs } from "./breadcrumbs";
 export type { BreadcrumbsProps, BreadcrumbItem } from "./breadcrumbs";
+
+export { ConfirmModal } from "./confirm-modal";
+export type { ConfirmModalProps } from "./confirm-modal";

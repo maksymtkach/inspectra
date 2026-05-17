@@ -22,7 +22,7 @@ const TEMPLATES: { name: string; faces: Omit<FlashcardFace, never>[] }[] = [
 
 const FIELD_CLASS =
   "border-0 border-b border-neutral-200 bg-transparent px-0 py-1.5 text-sm text-neutral-950 " +
-  "placeholder:text-neutral-400 focus:border-neutral-950 outline-none transition-colors w-full";
+  "placeholder:text-neutral-400 focus:border-teal-500 outline-none transition-colors w-full";
 
 function newFaceId() { return crypto.randomUUID(); }
 
@@ -127,7 +127,7 @@ export default function CreateFlashcardSetPage() {
         title: title.trim(),
         description: description.trim(),
         cards: validCards.map((c) => ({
-          faces: c.faces.map((f) => ({ label: f.label.trim() || "—", content: f.content.trim() })),
+          faces: c.faces.map((f) => ({ label: f.label.trim() || "-", content: f.content.trim() })),
         })),
       });
       router.push(`/flashcards/${set.id}`);
@@ -138,7 +138,7 @@ export default function CreateFlashcardSetPage() {
   }
 
   return (
-    <div className="page-shell max-w-3xl">
+    <div className="page-shell">
       <Breadcrumbs className="mb-5" items={[{ label: "Картки", href: "/flashcards" }, { label: "Новий набір" }]} />
 
       <div className="page-heading">
@@ -170,10 +170,10 @@ export default function CreateFlashcardSetPage() {
                 key={i}
                 type="button"
                 onClick={() => applyTemplate(i)}
-                className={`text-xs px-3 py-1.5 border transition-colors ${
+                className={`rounded-xl border px-3 py-1.5 text-xs transition-all ${
                   activeTemplate === i
-                    ? "border-neutral-950 bg-neutral-950 text-white"
-                    : "border-neutral-200 text-neutral-500 hover:border-neutral-950 hover:text-neutral-950"
+                    ? "border-teal-600 bg-teal-600 text-white"
+                    : "border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-900"
                 }`}
               >
                 {t.name}
@@ -258,14 +258,14 @@ export default function CreateFlashcardSetPage() {
           <button
             type="button"
             onClick={addCard}
-            className="w-full flex items-center justify-center gap-2 border border-dashed border-neutral-300 py-4 text-sm text-neutral-400 hover:border-neutral-950 hover:text-neutral-950 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-4 text-sm text-slate-400 transition-all hover:border-slate-500 hover:text-slate-700"
           >
             <Plus size={15} />
             Додати картку
           </button>
         </div>
 
-        {error && <div className="p-3 border border-red-200 bg-red-50 text-red-700 text-sm">{error}</div>}
+        {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
         <div className="flex items-center justify-end gap-3 border-t border-neutral-100 pt-5">
           <Button type="button" variant="outline" onClick={() => router.back()}>Скасувати</Button>

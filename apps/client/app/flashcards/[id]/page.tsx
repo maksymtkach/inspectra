@@ -38,35 +38,35 @@ const STUDY_MODES = [
     label: "Картки",
     description: "Перегортайте картки — бачите питання, перевертаєте і бачите відповідь",
     icon: FlipHorizontal,
-    accent: "border-neutral-200 hover:border-neutral-950",
+    accent: "border-neutral-200 hover:border-teal-500",
   },
   {
     key: "learn",
     label: "Навчання",
     description: "Вибір відповіді з варіантів. Хибні картки повертаються у чергу",
     icon: BookOpen,
-    accent: "border-neutral-200 hover:border-neutral-950",
+    accent: "border-neutral-200 hover:border-teal-500",
   },
   {
     key: "write",
     label: "Написати",
     description: "Вводьте відповідь вручну без підказок — найкращий спосіб запам'ятати",
     icon: PenLine,
-    accent: "border-neutral-200 hover:border-neutral-950",
+    accent: "border-neutral-200 hover:border-teal-500",
   },
   {
     key: "match",
     label: "Відповідність",
     description: "З'єднайте всі пари якомога швидше — таймер ведеться",
     icon: Grid2x2,
-    accent: "border-neutral-200 hover:border-neutral-950",
+    accent: "border-neutral-200 hover:border-teal-500",
   },
   {
     key: "test",
     label: "Тест",
     description: "Автоматично згенерований тест з вибором і вільними відповідями",
     icon: ClipboardList,
-    accent: "border-neutral-200 hover:border-neutral-950",
+    accent: "border-neutral-200 hover:border-teal-500",
   },
 ] as const;
 
@@ -128,7 +128,7 @@ export default function FlashcardSetPage() {
           <button
             onClick={() => exportSet(set)}
             title="Експорт (Quizlet формат)"
-            className="p-2 border border-neutral-200 text-neutral-500 hover:border-neutral-950 hover:text-neutral-950 transition-colors"
+            className="rounded-xl border border-slate-200 p-2 text-slate-400 transition-all hover:border-slate-400 hover:text-slate-900"
           >
             <Download size={14} />
           </button>
@@ -136,7 +136,7 @@ export default function FlashcardSetPage() {
             onClick={handleDuplicate}
             disabled={isDuplicating}
             title="Дублювати набір"
-            className="p-2 border border-neutral-200 text-neutral-500 hover:border-neutral-950 hover:text-neutral-950 transition-colors disabled:opacity-40"
+            className="rounded-xl border border-slate-200 p-2 text-slate-400 transition-all hover:border-slate-400 hover:text-slate-900 disabled:opacity-40"
           >
             <Copy size={14} />
           </button>
@@ -153,7 +153,7 @@ export default function FlashcardSetPage() {
       <div className="mb-3">
         <SectionLabel as="div" className="mb-3">Режим вивчення</SectionLabel>
         <Link href={`/flashcards/${id}/study/flashcards`}>
-          <div className="flex items-center justify-between gap-4 p-5 border border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800 transition-colors">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-teal-600 bg-teal-600 p-5 text-white transition-all hover:bg-teal-700 hover:shadow-md">
             <div className="flex items-center gap-4">
               <FlipHorizontal size={20} className="text-neutral-400 shrink-0" />
               <div>
@@ -172,7 +172,7 @@ export default function FlashcardSetPage() {
           const Icon = mode.icon;
           return (
             <Link key={mode.key} href={`/flashcards/${id}/study/${mode.key}`}>
-              <div className="flex items-center gap-4 p-4 border border-neutral-200 hover:border-neutral-950 transition-colors h-full">
+              <div className="flex h-full items-center gap-4 rounded-xl border border-slate-200 p-4 transition-all hover:border-slate-400 hover:shadow-sm">
                 <Icon size={18} className="text-neutral-400 shrink-0" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-neutral-950">{mode.label}</p>
@@ -190,8 +190,8 @@ export default function FlashcardSetPage() {
         <SectionLabel as="div" className="mb-3">Всі картки</SectionLabel>
         <div className="flex flex-col gap-1">
           {set.cards.map((card, i) => (
-            <div key={card.id} className="flex border border-neutral-100 hover:border-neutral-200 transition-colors">
-              <div className="flex items-center justify-center w-8 shrink-0 font-mono text-[10px] text-neutral-300 border-r border-neutral-100">
+            <div key={card.id} className="flex overflow-hidden rounded-xl border border-slate-100 transition-colors hover:border-slate-200">
+              <div className="flex w-8 shrink-0 items-center justify-center border-r border-slate-100 font-mono text-[10px] text-slate-300">
                 {i + 1}
               </div>
               {card.faces.map((face, fi) => (

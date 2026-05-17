@@ -19,4 +19,5 @@ export interface AuthCredentials {
 export interface AuthToken {
   accessToken: string;
   userId: string;
+  name: string;
 }

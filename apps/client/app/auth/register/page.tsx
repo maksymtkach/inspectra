@@ -2,12 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
 import { Button, Input, SectionLabel } from "@/components/ui";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,7 +24,8 @@ export default function RegisterPage() {
 
     try {
       await ApiClient.auth.register(name, email, password);
-      router.push("/auth/login");
+      const loginHref = redirect ? `/auth/login?redirect=${encodeURIComponent(redirect)}` : "/auth/login";
+      router.push(loginHref);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Помилка реєстрації");
     } finally {
@@ -29,24 +33,28 @@ export default function RegisterPage() {
     }
   }
 
+  const loginHref = redirect ? `/auth/login?redirect=${encodeURIComponent(redirect)}` : "/auth/login";
+
   return (
     <div className="page-shell flex min-h-[calc(100vh-56px)] items-center justify-center">
-      <div className="w-full max-w-md border border-neutral-200 bg-white p-8 md:p-10">
+      <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 shadow-sm md:p-10">
         <SectionLabel as="div" className="mb-1">Inspectra</SectionLabel>
-        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-neutral-950">Реєстрація</h1>
-        <p className="mt-3 text-sm leading-7 text-neutral-600">
-          Створіть акаунт, щоб працювати з тестами, відповідями та перевіркою тексту в одному середовищі.
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900">Реєстрація</h1>
+        <p className="mt-3 text-sm leading-7 text-slate-500">
+          {redirect
+            ? "Створіть акаунт, щоб пройти тест. Після реєстрації потрібно буде увійти."
+            : "Створіть акаунт, щоб працювати з тестами, відповідями та перевіркою тексту в одному середовищі."}
         </p>
 
         {error && (
-          <div className="mb-4 p-3 border border-red-200 bg-red-50 text-red-700 text-sm">
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
           </div>
         )}
 
         <form onSubmit={handleRegister} className="mt-8 flex flex-col gap-4">
           <div>
-            <SectionLabel as="div" className="mb-2">Ім'я</SectionLabel>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-slate-400">Ім'я</label>
             <Input
               type="text"
               value={name}
@@ -55,7 +63,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <SectionLabel as="div" className="mb-2">Email</SectionLabel>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-slate-400">Email</label>
             <Input
               type="email"
               value={email}
@@ -64,7 +72,7 @@ export default function RegisterPage() {
             />
           </div>
           <div>
-            <SectionLabel as="div" className="mb-2">Пароль</SectionLabel>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-slate-400">Пароль</label>
             <Input
               type="password"
               value={password}
@@ -79,9 +87,9 @@ export default function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-5 text-sm text-center text-neutral-500">
+        <p className="mt-5 text-center text-sm text-slate-500">
           Вже є акаунт?{" "}
-          <Link href="/auth/login" className="underline text-neutral-950">
+          <Link href={loginHref} className="font-medium text-teal-600 hover:text-teal-700">
             Увійти
           </Link>
         </p>

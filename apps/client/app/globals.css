@@ -7,18 +7,16 @@
     color-scheme: light;
   }
 
-  * {
-    border-radius: 0;
-  }
-
   body {
-    background-color: #fbfbfa;
-    color: #111111;
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background: #111111;
-    color: #fbfbfa;
+    background: #0d9488;
+    color: #ffffff;
   }
 }
 
@@ -28,7 +26,7 @@
   }
 
   .page-shell {
-    @apply layout-shell py-8 md:py-10 lg:py-12;
+    @apply layout-shell py-8 md:py-10 lg:py-14;
   }
 
   .page-heading {
@@ -36,15 +34,15 @@
   }
 
   .page-title {
-    @apply text-3xl font-semibold tracking-[-0.03em] text-neutral-950 md:text-4xl;
+    @apply text-3xl font-bold tracking-tight text-slate-900 md:text-4xl;
   }
 
   .page-intro {
-    @apply mt-3 max-w-2xl text-sm leading-7 text-neutral-600;
+    @apply mt-3 max-w-2xl text-sm leading-7 text-slate-500;
   }
 
   .section-card {
-    @apply border border-neutral-200 bg-white;
+    @apply rounded-2xl border border-slate-100 bg-white shadow-sm;
   }
 
   .section-card-body {
@@ -52,10 +50,10 @@
   }
 
   .surface-primary {
-    @apply border border-[#9e8d72] bg-[#9e8d72] text-white transition-colors hover:bg-[#8e7b60];
+    @apply rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-teal-700 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none;
   }
 
   .surface-secondary {
-    @apply border border-[#c9bea9] bg-[#f7f3ea] text-neutral-950 transition-colors hover:border-[#9e8d72];
+    @apply rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:border-teal-300 hover:text-teal-700 hover:shadow-md disabled:cursor-not-allowed disabled:text-slate-300 disabled:shadow-none;
   }
 }

@@ -91,15 +91,16 @@ export default function WriteStudyPage() {
 
   if (done) {
     return (
-      <div className="page-shell max-w-2xl">
-        <div className="flex flex-col items-center gap-6 py-12 text-center">
+      <div className="page-shell">
+        <div className="max-w-2xl mx-auto">
+      <div className="flex flex-col items-center gap-6 py-12 text-center">
           <p className="text-2xl font-medium tracking-[-0.02em]">Результати</p>
           <p className="text-neutral-500 text-sm">
             Правильно: {correctCount} / {cards.length}
           </p>
           <div className="w-full flex flex-col gap-2 mt-4 text-left">
             {cards.map((wc) => (
-              <div key={wc.card.id} className={`p-4 border text-sm ${wc.result === "correct" ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}`}>
+              <div key={wc.card.id} className={`rounded-xl p-4 border text-sm ${wc.result === "correct" ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}`}>
                 <div className="flex items-start gap-2">
                   {wc.result === "correct" ? <Check size={14} className="text-green-600 mt-0.5 shrink-0" /> : <X size={14} className="text-red-500 mt-0.5 shrink-0" />}
                   <div>
@@ -124,6 +125,7 @@ export default function WriteStudyPage() {
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -131,7 +133,7 @@ export default function WriteStudyPage() {
   const isCorrect = current.result === "correct";
 
   return (
-    <div className="page-shell max-w-2xl">
+    <div className="page-shell">
       <Breadcrumbs
         className="mb-5"
         items={[
@@ -140,22 +142,23 @@ export default function WriteStudyPage() {
           { label: "Написати" },
         ]}
       />
+      <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <p className="text-sm font-medium text-neutral-950">{set.title}</p>
         <span className="text-sm text-neutral-400">{index + 1} / {cards.length}</span>
       </div>
 
       <div className="mb-6">
-        <div className="h-1 bg-neutral-100">
+        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
           <div
-            className="h-1 bg-neutral-950 transition-all duration-300"
+            className="h-full rounded-full bg-teal-500 transition-all duration-300"
             style={{ width: `${((index + 1) / cards.length) * 100}%` }}
           />
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <div className="border border-neutral-200 bg-white p-8 text-center min-h-[140px] flex flex-col items-center justify-center">
+        <div className="flex min-h-[140px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <SectionLabel as="div" className="mb-3">{current.card.faces[0]?.label ?? "Питання"}</SectionLabel>
           <p className="text-xl font-medium tracking-[-0.02em] leading-relaxed">{current.card.faces[0]?.content}</p>
         </div>
@@ -171,18 +174,18 @@ export default function WriteStudyPage() {
             onChange={(e) => setInput(e.target.value)}
             disabled={submitted}
             placeholder="Введіть відповідь..."
-            className={`w-full border px-4 py-3 text-sm outline-none transition-colors ${
+            className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-150 ${
               submitted
                 ? isCorrect
                   ? "border-green-400 bg-green-50 text-green-800"
                   : "border-red-400 bg-red-50 text-red-800"
-                : "border-neutral-300 focus:border-neutral-950"
+                : "border-slate-300 focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20"
             }`}
           />
         </div>
 
         {submitted && (
-          <div className={`p-4 border text-sm ${isCorrect ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
+          <div className={`rounded-xl border p-4 text-sm ${isCorrect ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
             {isCorrect ? "Правильно!" : `Правильна відповідь: ${current.card.faces[1]?.content}`}
           </div>
         )}
@@ -199,6 +202,7 @@ export default function WriteStudyPage() {
           )}
         </div>
       </form>
+      </div>
     </div>
   );
 }

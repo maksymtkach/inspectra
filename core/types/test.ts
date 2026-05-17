@@ -13,6 +13,7 @@ export interface Test {
   timeLimit?: number | null;
   allowMultipleSubmissions: boolean;
   strictModeEnabled: boolean;
+  isPublic: boolean;
   submissionCount?: number;
   createdAt: Date;
   updatedAt: Date;
@@ -26,6 +27,7 @@ export interface CreateTestRequest {
   timeLimit?: number | null;
   allowMultipleSubmissions?: boolean;
   strictModeEnabled?: boolean;
+  isPublic?: boolean;
 }
 
 export interface UpdateTestRequest {
@@ -35,4 +37,5 @@ export interface UpdateTestRequest {
   timeLimit?: number | null;
   allowMultipleSubmissions?: boolean;
   strictModeEnabled?: boolean;
+  isPublic?: boolean;
 }

@@ -17,7 +17,18 @@ function sendError(response: Response, error: unknown, fallbackMessage: string):
   response.status(resolveErrorStatus(message)).json({ error: message });
 }
 
-// GET /flashcard-sets — auth required
+// GET /flashcard-sets/all — public, returns all sets with owner info; supports ?q= search
+router.get("/all", async (request: Request, response: Response) => {
+  try {
+    const q = typeof request.query.q === "string" && request.query.q.trim() ? request.query.q.trim() : undefined;
+    const sets = await flashcardService.getAllSets(q);
+    response.status(HTTP_STATUS.OK).json(sets);
+  } catch {
+    response.status(HTTP_STATUS.INTERNAL).json({ error: "Failed to fetch flashcard sets" });
+  }
+});
+
+// GET /flashcard-sets — auth required, returns user's own sets
 router.get("/", requireAuth, async (request: Request, response: Response) => {
   try {
     const { userId } = request as AuthenticatedRequest;
@@ -39,17 +50,12 @@ router.post("/", requireAuth, async (request: Request, response: Response) => {
   }
 });
 
-// GET /flashcard-sets/:id — auth required (owner only)
+// GET /flashcard-sets/:id — auth required (any user can view)
 router.get("/:id", requireAuth, async (request: Request, response: Response) => {
   try {
-    const { userId } = request as AuthenticatedRequest;
     const set = await flashcardService.getSetById(request.params.id);
     if (!set) {
       response.status(HTTP_STATUS.NOT_FOUND).json({ error: SERVICE_ERRORS.FLASHCARD_SET_NOT_FOUND });
-      return;
-    }
-    if (set.ownerId !== userId) {
-      response.status(HTTP_STATUS.FORBIDDEN).json({ error: SERVICE_ERRORS.FORBIDDEN });
       return;
     }
     response.status(HTTP_STATUS.OK).json(set);

@@ -16,6 +16,9 @@ export const API_ROUTES = {
     list: TESTS_BASE,
     byId: (testId: string) => `${TESTS_BASE}/${testId}`,
     submit: (testId: string) => `${TESTS_BASE}/${testId}/submit`,
+    all: `${TESTS_BASE}/all`,
+    mySubmissions: `${TESTS_BASE}/my-submissions`,
+    mySubmissionForTest: (testId: string) => `${TESTS_BASE}/${testId}/my-submission`,
     submissions: (testId: string) => `${TESTS_BASE}/${testId}/submissions`,
     reviewAnswer: (testId: string, submissionId: string, answerId: string) =>
       `${TESTS_BASE}/${testId}/submissions/${submissionId}/answers/${answerId}/review`,
@@ -24,6 +27,7 @@ export const API_ROUTES = {
     detect: "/detector",
   },
   flashcardSets: {
+    all: `${FLASHCARD_SETS_BASE}/all`,
     list: FLASHCARD_SETS_BASE,
     byId: (setId: string) => `${FLASHCARD_SETS_BASE}/${setId}`,
   },

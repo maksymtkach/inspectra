@@ -2,13 +2,16 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ApiClient } from "@/lib/api-client";
 import { saveAuthSession } from "@/lib/auth-token";
 import { Button, Input, SectionLabel } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -21,8 +24,8 @@ export default function LoginPage() {
 
     try {
       const token = await ApiClient.auth.login(email, password);
-      saveAuthSession(token.accessToken, token.userId);
-      router.push("/tests");
+      saveAuthSession(token.accessToken, token.userId, token.name);
+      router.push(redirect ?? "/tests");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Помилка входу");
     } finally {
@@ -30,24 +33,28 @@ export default function LoginPage() {
     }
   }
 
+  const registerHref = redirect ? `/auth/register?redirect=${encodeURIComponent(redirect)}` : "/auth/register";
+
   return (
     <div className="page-shell flex min-h-[calc(100vh-56px)] items-center justify-center">
-      <div className="w-full max-w-md border border-neutral-200 bg-white p-8 md:p-10">
+      <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 shadow-sm md:p-10">
         <SectionLabel as="div" className="mb-1">Inspectra</SectionLabel>
-        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-neutral-950">Вхід</h1>
-        <p className="mt-3 text-sm leading-7 text-neutral-600">
-          Увійдіть у платформу, щоб перейти безпосередньо до тестів і керування відповідями.
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900">Вхід</h1>
+        <p className="mt-3 text-sm leading-7 text-slate-500">
+          {redirect
+            ? "Увійдіть або зареєструйтесь, щоб перейти до тесту."
+            : "Увійдіть у платформу, щоб перейти безпосередньо до тестів і керування відповідями."}
         </p>
 
         {error && (
-          <div className="mb-4 p-3 border border-red-200 bg-red-50 text-red-700 text-sm">
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
           </div>
         )}
 
         <form onSubmit={handleLogin} className="mt-8 flex flex-col gap-4">
           <div>
-            <SectionLabel as="div" className="mb-2">Email</SectionLabel>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-slate-400">Email</label>
             <Input
               type="email"
               value={email}
@@ -56,7 +63,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <SectionLabel as="div" className="mb-2">Пароль</SectionLabel>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-slate-400">Пароль</label>
             <Input
               type="password"
               value={password}
@@ -69,9 +76,9 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <p className="mt-5 text-sm text-center text-neutral-500">
+        <p className="mt-5 text-center text-sm text-slate-500">
           Немає акаунту?{" "}
-          <Link href="/auth/register" className="underline text-neutral-950">
+          <Link href={registerHref} className="font-medium text-teal-600 hover:text-teal-700">
             Зареєструватися
           </Link>
         </p>

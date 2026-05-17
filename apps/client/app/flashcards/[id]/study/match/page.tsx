@@ -123,8 +123,8 @@ export default function MatchStudyPage() {
 
   if (done) {
     return (
-      <div className="page-shell max-w-2xl">
-        <div className="flex flex-col items-center gap-6 py-16 text-center">
+      <div className="page-shell">
+        <div className="max-w-2xl mx-auto flex flex-col items-center gap-6 py-16 text-center">
           <p className="text-2xl font-medium tracking-[-0.02em]">Всі пари знайдено!</p>
           <p className="text-neutral-500 text-sm">Час: {formatTime(elapsed)}</p>
           <div className="flex gap-3">
@@ -142,7 +142,7 @@ export default function MatchStudyPage() {
   }
 
   return (
-    <div className="page-shell max-w-2xl">
+    <div className="page-shell">
       <Breadcrumbs
         className="mb-5"
         items={[
@@ -151,6 +151,7 @@ export default function MatchStudyPage() {
           { label: "Відповідність" },
         ]}
       />
+      <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <p className="text-sm font-medium text-neutral-950">{set.title}</p>
         <span className="text-sm text-neutral-400 font-mono">{formatTime(elapsed)}</span>
@@ -163,15 +164,15 @@ export default function MatchStudyPage() {
           const isSelected = selected?.id === tile.id;
           const isWrong = wrongPair?.includes(tile.id);
 
-          let className = "p-4 text-sm text-left border min-h-[80px] flex items-center transition-all cursor-pointer ";
+          let className = "rounded-xl p-4 text-sm text-left border min-h-[80px] flex items-center transition-all duration-150 cursor-pointer ";
           if (tile.matched) {
             className += "border-green-200 bg-green-50 text-green-700 cursor-default opacity-50";
           } else if (isWrong) {
             className += "border-red-400 bg-red-50 text-red-800";
           } else if (isSelected) {
-            className += "border-neutral-950 bg-neutral-950 text-white";
+            className += "border-teal-600 bg-teal-600 text-white shadow-md";
           } else {
-            className += "border-neutral-200 hover:border-neutral-950";
+            className += "border-slate-200 hover:border-teal-400 hover:shadow-sm";
           }
 
           return (
@@ -185,6 +186,7 @@ export default function MatchStudyPage() {
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );

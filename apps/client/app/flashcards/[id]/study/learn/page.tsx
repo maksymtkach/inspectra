@@ -98,8 +98,9 @@ export default function LearnStudyPage() {
 
   if (sessionDone) {
     return (
-      <div className="page-shell max-w-2xl">
+      <div className="page-shell">
         <Breadcrumbs className="mb-5" items={[{ label: "Картки", href: "/flashcards" }, { label: set.title, href: `/flashcards/${id}` }, { label: "Навчання" }]} />
+      <div className="max-w-2xl mx-auto">
         <div className="flex flex-col items-center gap-6 py-16 text-center">
           <p className="text-2xl font-medium tracking-[-0.02em]">Відмінно!</p>
           <p className="text-neutral-500 text-sm">Усі {totalCards} карток вивчено правильно</p>
@@ -108,6 +109,7 @@ export default function LearnStudyPage() {
             <Link href={`/flashcards/${id}`}><Button variant="primary">До набору</Button></Link>
           </div>
         </div>
+      </div>
       </div>
     );
   }
@@ -118,22 +120,23 @@ export default function LearnStudyPage() {
   const isCorrect = selected === face1?.content;
 
   return (
-    <div className="page-shell max-w-2xl">
+    <div className="page-shell">
       <Breadcrumbs className="mb-5" items={[{ label: "Картки", href: "/flashcards" }, { label: set.title, href: `/flashcards/${id}` }, { label: "Навчання" }]} />
 
+      <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <p className="text-sm font-medium text-neutral-950">{set.title}</p>
         <span className="text-sm text-neutral-400">{correctCount} / {totalCards} вивчено</span>
       </div>
 
       <div className="mb-6">
-        <div className="h-0.5 bg-neutral-100">
-          <div className="h-0.5 bg-neutral-950 transition-all duration-300" style={{ width: `${(correctCount / totalCards) * 100}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full rounded-full bg-teal-500 transition-all duration-300" style={{ width: `${(correctCount / totalCards) * 100}%` }} />
         </div>
       </div>
 
       <div className="flex flex-col gap-6">
-        <div className="border border-neutral-200 bg-white p-8 text-center min-h-[140px] flex flex-col items-center justify-center">
+        <div className="flex min-h-[140px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <SectionLabel as="div" className="mb-3">{face0?.label ?? "Питання"}</SectionLabel>
           <p className="text-xl font-medium tracking-[-0.02em] leading-relaxed">{face0?.content}</p>
         </div>
@@ -145,11 +148,11 @@ export default function LearnStudyPage() {
               const isSelected = selected === option;
               const showResult = selected !== null;
               const isRight = option === face1?.content;
-              let cls = "p-4 text-sm text-left border transition-colors ";
-              if (!showResult) cls += "border-neutral-200 hover:border-neutral-950 cursor-pointer";
-              else if (isRight) cls += "border-green-500 bg-green-50 text-green-800 cursor-default";
+              let cls = "rounded-xl p-4 text-sm text-left border transition-all duration-150 ";
+              if (!showResult) cls += "border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 cursor-pointer";
+              else if (isRight) cls += "border-green-400 bg-green-50 text-green-800 cursor-default";
               else if (isSelected) cls += "border-red-400 bg-red-50 text-red-800 cursor-default";
-              else cls += "border-neutral-100 text-neutral-400 cursor-default";
+              else cls += "border-slate-100 text-slate-400 cursor-default";
               return (
                 <button key={option} className={cls} onClick={() => handleSelect(option)} disabled={!!selected}>
                   <div className="flex items-center gap-2">
@@ -164,7 +167,7 @@ export default function LearnStudyPage() {
         </div>
 
         {selected !== null && (
-          <div className={`p-4 border text-sm ${isCorrect ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
+          <div className={`rounded-xl border p-4 text-sm ${isCorrect ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
             {isCorrect ? "Правильно!" : `Правильна відповідь: ${face1?.content}`}
           </div>
         )}
@@ -174,6 +177,7 @@ export default function LearnStudyPage() {
             <Button variant="primary" onClick={handleNext}>Далі</Button>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

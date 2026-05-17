@@ -33,6 +33,29 @@ import { AiDetectionService } from "./ai-detection-service";
 const aiDetectionService = new AiDetectionService();
 
 export class TestService {
+  /** Returns all public tests, optionally filtered by search query */
+  async getAllTests(q?: string): Promise<Test[]> {
+    const where: Record<string, unknown> = { isPublic: true };
+    if (q) {
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" as const } },
+        { description: { contains: q, mode: "insensitive" as const } },
+        { owner: { name: { contains: q, mode: "insensitive" as const } } },
+      ];
+    }
+
+    const tests = await prismaClient.test.findMany({
+      where,
+      include: {
+        owner: { select: { name: true } },
+        questions: { orderBy: { order: "asc" } },
+        _count: { select: { submissions: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return tests.map(mapPrismaTest);
+  }
+
   /** Returns all tests owned by the given user */
   async getAllTestsForUser(userId: string): Promise<Test[]> {
     const tests = await prismaClient.test.findMany({
@@ -77,6 +100,7 @@ export class TestService {
         timeLimit: request.timeLimit ?? null,
         allowMultipleSubmissions: request.allowMultipleSubmissions ?? false,
         strictModeEnabled: request.strictModeEnabled ?? false,
+        isPublic: request.isPublic ?? false,
         questions: { create: normalizedQuestions },
       } as never,
       include: { questions: { orderBy: { order: "asc" } } },
@@ -100,6 +124,7 @@ export class TestService {
         ...(request.timeLimit !== undefined && { timeLimit: request.timeLimit }),
         ...(request.allowMultipleSubmissions !== undefined && { allowMultipleSubmissions: request.allowMultipleSubmissions }),
         ...(request.strictModeEnabled !== undefined && { strictModeEnabled: request.strictModeEnabled }),
+        ...(request.isPublic !== undefined && { isPublic: request.isPublic }),
       } as never,
       include: {
         questions: { orderBy: { order: "asc" } },
@@ -147,6 +172,34 @@ export class TestService {
     };
   }
 
+  /** Returns the user's own submission for a specific test, or null if none */
+  async getMySubmissionForTest(testId: string, userId: string) {
+    const submission = await prismaClient.testSubmission.findFirst({
+      where: { testId, respondentId: userId },
+      include: { answers: { include: { question: true } } },
+      orderBy: { submittedAt: "desc" },
+    });
+    if (!submission) return null;
+    return mapPrismaSubmission({ ...submission, answers: submission.answers as PrismaAnswerRecord[] });
+  }
+
+  /** Returns all submissions made by the given user (student view), newest first */
+  async getMySubmissions(userId: string) {
+    const submissions = await prismaClient.testSubmission.findMany({
+      where: { respondentId: userId },
+      include: {
+        answers: { include: { question: true } },
+        test: { select: { id: true, title: true } },
+      },
+      orderBy: { submittedAt: "desc" },
+    });
+
+    return submissions.map((s) => ({
+      ...mapPrismaSubmission({ ...s, answers: s.answers as PrismaAnswerRecord[] }),
+      testTitle: s.test.title,
+    }));
+  }
+
   /**
    * Validates, scores and persists a full test submission.
    * Runs AI detection on open-ended answers. Accepts anonymous submissions.
@@ -183,6 +236,8 @@ export class TestService {
       (timeLimitSeconds !== null && elapsedSeconds >= timeLimitSeconds) ||
       request.completionReason === COMPLETION_REASON.TIME_EXPIRED
         ? COMPLETION_REASON.TIME_EXPIRED
+        : request.completionReason === COMPLETION_REASON.STRICT_EXIT
+        ? COMPLETION_REASON.STRICT_EXIT
         : COMPLETION_REASON.MANUAL;
 
     const questionMap = new Map(

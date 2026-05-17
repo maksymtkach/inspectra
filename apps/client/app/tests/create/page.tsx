@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { ApiClient } from "@/lib/api-client";
-import { Button, Card, Input, Select, Textarea } from "@/components/ui";
+import { Button, Card, Input, Select, Textarea, Breadcrumbs } from "@/components/ui";
 import type { QuestionType } from "@core/types";
 import { QUESTION_TYPES } from "@core/constants";
 import { getScaleRange, isChoiceQuestionType, supportsCorrectAnswers } from "@core/utils";
@@ -39,11 +39,11 @@ const QUESTION_TYPE_ORDER: QuestionType[] = [
 
 const UNDERLINE_INPUT_CLASS =
   "border-0 border-b border-neutral-300 bg-transparent px-0 py-2 text-sm text-neutral-950 " +
-  "placeholder:text-neutral-400 focus:border-neutral-950 focus-visible:ring-0";
+  "placeholder:text-neutral-400 focus:border-teal-500 focus-visible:ring-0";
 
 const UNDERLINE_TEXTAREA_CLASS =
   "min-h-[72px] border-0 border-b border-neutral-300 bg-transparent px-0 py-2 text-sm text-neutral-950 " +
-  "placeholder:text-neutral-400 focus:border-neutral-950 focus-visible:ring-0 resize-y";
+  "placeholder:text-neutral-400 focus:border-teal-500 focus-visible:ring-0 resize-y";
 
 interface QuestionDraft {
   draftId: string;
@@ -67,6 +67,7 @@ interface BuilderDraftPayload {
   timeLimit: number;
   allowMultipleSubmissions: boolean;
   strictModeEnabled: boolean;
+  isPublic: boolean;
   savedAt: string;
 }
 
@@ -237,6 +238,7 @@ export default function CreateTestPage() {
   const [timeLimit, setTimeLimit] = useState(20);
   const [allowMultipleSubmissions, setAllowMultipleSubmissions] = useState(false);
   const [strictModeEnabled, setStrictModeEnabled] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
   const [expandedQuestionId, setExpandedQuestionId] = useState<string | null>(questions[0].draftId);
   const [descriptionQuestionIds, setDescriptionQuestionIds] = useState<string[]>([]);
   const [advancedQuestionIds, setAdvancedQuestionIds] = useState<string[]>([]);
@@ -272,6 +274,7 @@ export default function CreateTestPage() {
       setTimeLimit(draft.timeLimit ?? 20);
       setAllowMultipleSubmissions(draft.allowMultipleSubmissions ?? false);
       setStrictModeEnabled(draft.strictModeEnabled ?? false);
+      setIsPublic(draft.isPublic ?? false);
       setSavedAt(draft.savedAt ?? null);
       setDraftNotice("Чернетку відновлено з цього браузера");
       setDescriptionQuestionIds(
@@ -519,6 +522,7 @@ export default function CreateTestPage() {
       timeLimit,
       allowMultipleSubmissions,
       strictModeEnabled,
+      isPublic,
       savedAt: new Date().toISOString(),
     };
 
@@ -546,6 +550,7 @@ export default function CreateTestPage() {
         timeLimit: timeLimitEnabled ? timeLimit : null,
         allowMultipleSubmissions,
         strictModeEnabled,
+        isPublic,
         questions: questions.map((question, order) => ({
           text: question.text.trim(),
           type: question.type,
@@ -576,6 +581,7 @@ export default function CreateTestPage() {
 
   return (
     <div className="page-shell py-6 md:py-8">
+      <Breadcrumbs className="mb-5" items={[{ label: "Тести", href: "/tests" }, { label: "Новий тест" }]} />
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
@@ -596,7 +602,7 @@ export default function CreateTestPage() {
           <div className="flex items-center gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={previewBuilder} title="Попередній перегляд">
               <Eye className="h-4 w-4" aria-hidden="true" />
-              <span className="ml-1.5">Preview</span>
+              <span className="ml-1.5">Перегляд</span>
             </Button>
             <Button type="button" variant="outline" size="sm" onClick={saveDraft}>
               Зберегти чернетку
@@ -617,16 +623,16 @@ export default function CreateTestPage() {
         </div>
 
         {error ? (
-          <div className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
         ) : null}
 
         {draftNotice ? (
-          <div className="border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-600">{draftNotice}</div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{draftNotice}</div>
         ) : null}
 
         <div className="grid items-start gap-5 xl:grid-cols-[230px_minmax(0,1fr)]">
           <aside className="xl:sticky xl:top-24 xl:self-start">
-            <div className="border border-neutral-200 bg-white xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
               <div className="space-y-3 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-medium text-neutral-950">Структура тесту</h2>
@@ -655,8 +661,8 @@ export default function CreateTestPage() {
                       onClick={() => scrollToSection(item.id)}
                       className={`flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm transition-colors ${
                         activeSectionId === item.id
-                          ? "bg-neutral-950 text-white"
-                          : "text-neutral-700 hover:bg-neutral-100"
+                          ? "bg-teal-600 text-white rounded-lg"
+                          : "text-neutral-700 hover:bg-slate-100 rounded-lg"
                       }`}
                     >
                       <span>{item.label}</span>
@@ -841,7 +847,7 @@ export default function CreateTestPage() {
                       <Card
                         padding="none"
                         className={`border-neutral-200 transition-colors ${
-                          dragOverQuestionId === question.draftId ? "border-neutral-950" : ""
+                          dragOverQuestionId === question.draftId ? "border-teal-400" : ""
                         }`}
                       >
                         {/* Header row */}
@@ -1286,8 +1292,8 @@ export default function CreateTestPage() {
                                             }
                                             className={`flex h-7 min-w-7 items-center justify-center border px-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 ${
                                               isActive
-                                                ? "border-neutral-950 bg-neutral-950 text-white"
-                                                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-950"
+                                                ? "border-teal-600 bg-teal-600 text-white"
+                                                : "border-slate-200 bg-white text-slate-700 hover:border-teal-400"
                                             }`}
                                           >
                                             {value}
@@ -1399,7 +1405,7 @@ export default function CreateTestPage() {
 
                 {!settingsCollapsed ? (
                 <div className="space-y-3 border-t border-neutral-100 p-4">
-                  <details className="border border-neutral-200 bg-white" open>
+                  <details className="rounded-xl border border-slate-200 bg-white" open>
                     <summary className="cursor-pointer list-none px-3 py-2.5 text-sm font-medium text-neutral-900">
                       Базові
                     </summary>
@@ -1452,7 +1458,20 @@ export default function CreateTestPage() {
                     </div>
                   </details>
 
-                  <details className="border border-neutral-200 bg-white">
+                  <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-neutral-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isPublic}
+                      onChange={(event) => setIsPublic(event.target.checked)}
+                      className="h-4 w-4 accent-teal-600"
+                    />
+                    <span>
+                      <span className="block font-medium text-neutral-900">Публічний тест</span>
+                      <span className="block text-xs text-neutral-500 mt-0.5">Відображається у загальному списку тестів для всіх користувачів</span>
+                    </span>
+                  </label>
+
+                  <details className="rounded-xl border border-slate-200 bg-white">
                     <summary className="cursor-pointer list-none px-3 py-2.5 text-sm font-medium text-neutral-900">
                       Додаткові
                     </summary>

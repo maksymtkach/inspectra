@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, RotateCcw, Shuffle } from "lucide-react";
@@ -18,13 +18,11 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 const FACE_STYLES = [
-  { box: "border-neutral-200 bg-white",       text: "text-neutral-950", label: "text-neutral-400" },
-  { box: "border-neutral-950 bg-neutral-950", text: "text-white",       label: "text-neutral-500" },
-  { box: "border-neutral-700 bg-neutral-800", text: "text-white",       label: "text-neutral-400" },
-  { box: "border-neutral-500 bg-neutral-600", text: "text-white",       label: "text-neutral-400" },
+  { box: "border-slate-200 bg-white",       text: "text-neutral-950", label: "text-neutral-400" },
+  { box: "border-teal-200 bg-teal-50",  text: "text-teal-900",  label: "text-teal-400" },
+  { box: "border-slate-200 bg-slate-50",    text: "text-neutral-800", label: "text-neutral-400" },
+  { box: "border-teal-100 bg-teal-100", text: "text-teal-800",  label: "text-teal-400" },
 ];
-
-const DEPTH = 180; // translateZ in px — cube "thickness"
 
 export default function FlashcardsStudyPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,6 +34,8 @@ export default function FlashcardsStudyPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isShuffled, setIsShuffled] = useState(false);
   const [done, setDone] = useState(false);
+  const [depth, setDepth] = useState(80);
+  const cubeWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     ApiClient.flashcardSets.getById(id).then((s) => {
@@ -47,6 +47,22 @@ export default function FlashcardsStudyPage() {
   const card = cards[cardIndex];
   const totalFaces = card?.faces.length ?? 1;
   const step = totalFaces > 1 ? 360 / totalFaces : 360;
+
+  // depth = apothem of regular N-gon with face width = container width
+  // visual height = 220 * perspective/(perspective - depth) = 220 * 5/4 = 275px (constant)
+  // so wrapper is always 275px, perspective container offset 28px from top
+  useEffect(() => {
+    const el = cubeWrapRef.current;
+    if (!el) return;
+    const calc = () => {
+      const w = el.offsetWidth;
+      setDepth(totalFaces <= 2 ? 80 : (w / 2) / Math.tan(Math.PI / totalFaces));
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [totalFaces]);
 
   function goNextFace() {
     if (totalFaces < 2) return;
@@ -118,21 +134,22 @@ export default function FlashcardsStudyPage() {
   const progress = ((cardIndex + 1) / cards.length) * 100;
 
   return (
-    <div className="page-shell max-w-2xl">
+    <div className="page-shell">
       <Breadcrumbs className="mb-5" items={[
         { label: "Картки", href: "/flashcards" },
         { label: set.title, href: `/flashcards/${id}` },
         { label: "Картки" },
       ]} />
 
+      <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-5">
         <p className="text-sm font-medium text-neutral-950">{set.title}</p>
         <button
           onClick={toggleShuffle}
-          className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 border transition-colors ${
+          className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs transition-all ${
             isShuffled
-              ? "border-neutral-950 bg-neutral-950 text-white"
-              : "border-neutral-200 text-neutral-500 hover:border-neutral-950 hover:text-neutral-950"
+              ? "border-teal-600 bg-teal-600 text-white"
+              : "border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-900"
           }`}
         >
           <Shuffle size={11} />
@@ -148,13 +165,13 @@ export default function FlashcardsStudyPage() {
             {totalFaces > 1 ? "клік ліво/право — грань · " : ""}← → — картка
           </span>
         </div>
-        <div className="h-0.5 bg-neutral-100">
-          <div className="h-0.5 bg-neutral-950 transition-all duration-300" style={{ width: `${progress}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full rounded-full bg-teal-500 transition-all duration-300" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
       {done ? (
-        <div className="flex flex-col items-center gap-6 py-16 text-center border border-neutral-200">
+        <div className="flex flex-col items-center gap-6 rounded-2xl border border-slate-200 py-16 text-center">
           <p className="text-2xl font-medium tracking-[-0.02em]">Набір завершено</p>
           <p className="text-neutral-500 text-sm">Усі {cards.length} карток пройдено</p>
           <div className="flex gap-3">
@@ -167,96 +184,83 @@ export default function FlashcardsStudyPage() {
         </div>
       ) : (
         <>
-          {/* Face dots */}
+          {/* Face labels nav */}
           {totalFaces > 1 && (
-            <div className="flex justify-center gap-1.5 mb-5">
-              {card.faces.map((_, i) => (
+            <div className="flex justify-center gap-1.5 mb-3">
+              {card.faces.map((face, i) => (
                 <button
                   key={i}
                   onClick={() => goToFace(i)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === faceIndex ? "w-6 bg-neutral-950" : "w-1.5 bg-neutral-200 hover:bg-neutral-400"
+                  className={`rounded-lg px-3 py-1 text-xs font-medium uppercase tracking-widest transition-all ${
+                    i === faceIndex
+                      ? "bg-teal-500 text-white"
+                      : "text-neutral-400 hover:text-teal-600"
                   }`}
-                />
+                >
+                  {face.label}
+                </button>
               ))}
             </div>
           )}
 
-          {/* 3D Cube */}
-          <div
-            className="relative select-none"
-            style={{ perspective: "900px" }}
-            onClick={handleCardClick}
-          >
-            {/* Directional hints */}
-            {totalFaces > 1 && (
-              <>
-                <div className="absolute left-0 top-0 bottom-0 w-14 flex items-center justify-start pl-3 pointer-events-none z-10">
-                  <ChevronLeft size={18} className="text-neutral-300" />
-                </div>
-                <div className="absolute right-0 top-0 bottom-0 w-14 flex items-center justify-end pr-3 pointer-events-none z-10">
-                  <ChevronRight size={18} className="text-neutral-300" />
-                </div>
-              </>
-            )}
-
-            {/* Rotating cube */}
+          {/* Card — 3D prism for all face counts.
+              visual height = 220 * perspective/(perspective−depth) = 220*(depth*5)/(depth*4) = 275px always.
+              Outer div is 275px in document flow; perspective container sits at top=28px inside it,
+              so the ±27px 3D bleed stays within the 275px wrapper and never overlaps siblings. */}
+          <div ref={cubeWrapRef} className="select-none relative" style={{ height: "275px" }}>
             <div
-              key={`cube-${cardIndex}`}
-              style={{
-                transformStyle: "preserve-3d",
-                transform: `rotateY(${rotation}deg)`,
-                transition: "transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)",
-                height: "280px",
-                position: "relative",
-                cursor: totalFaces > 1 ? "pointer" : "default",
-              }}
+              style={{ position: "absolute", top: "28px", left: 0, right: 0, perspective: totalFaces <= 2 ? "900px" : `${depth * 5}px` }}
+              onClick={handleCardClick}
             >
-              {card.faces.map((face, i) => {
-                const angle = i * step;
-                const s = FACE_STYLES[i % FACE_STYLES.length];
-                return (
-                  <div
-                    key={i}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      transform: `rotateY(${angle}deg) translateZ(${DEPTH}px)`,
-                      backfaceVisibility: "hidden",
-                    }}
-                    className={`border flex flex-col items-center justify-center p-8 text-center ${s.box}`}
-                  >
-                    <p className={`text-[10px] font-medium uppercase tracking-widest mb-4 ${s.label}`}>
-                      {face.label}
-                    </p>
-                    <p className={`text-xl font-medium tracking-[-0.02em] leading-relaxed ${s.text}`}>
-                      {face.content}
-                    </p>
-                  </div>
-                );
-              })}
+              <div
+                key={`cube-${cardIndex}`}
+                style={{
+                  transformStyle: "preserve-3d",
+                  transform: `rotateY(${rotation}deg)`,
+                  transition: "transform 0.7s cubic-bezier(0.4, 0, 0.2, 1)",
+                  height: "220px",
+                  position: "relative",
+                  cursor: totalFaces > 1 ? "pointer" : "default",
+                }}
+              >
+                {card.faces.map((face, i) => {
+                  const angle = i * step;
+                  const s = FACE_STYLES[i % FACE_STYLES.length];
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        transform: `rotateY(${angle}deg) translateZ(${depth}px)`,
+                        backfaceVisibility: "hidden",
+                      }}
+                      className={`rounded-2xl border flex flex-col items-center justify-center p-6 text-center ${s.box}`}
+                    >
+                      <p className={`text-xs font-medium uppercase tracking-widest mb-3 ${s.label}`}>{face.label}</p>
+                      <p className={`text-2xl font-medium tracking-[-0.02em] leading-snug ${s.text}`}>{face.content}</p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-
-          {/* Adjacent face labels */}
-          {totalFaces > 1 && (
-            <div className="flex justify-between text-xs text-neutral-400 mt-3 px-1">
-              <span>← {card.faces[(faceIndex - 1 + totalFaces) % totalFaces].label}</span>
-              <span>{card.faces[(faceIndex + 1) % totalFaces].label} →</span>
-            </div>
-          )}
 
           {/* Card navigation */}
           <div className="flex items-center justify-between mt-6">
             <Button variant="outline" onClick={goPrev} disabled={cardIndex === 0}>
-              <ChevronLeft size={16} />
+              <ChevronLeft size={16} className="mr-1" />
+              Попередня
             </Button>
             <Button variant="outline" onClick={goNext}>
-              {cardIndex < cards.length - 1 ? <ChevronRight size={16} /> : "Завершити"}
+              {cardIndex < cards.length - 1 ? (
+                <>Наступна <ChevronRight size={16} className="ml-1" /></>
+              ) : "Завершити"}
             </Button>
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }
