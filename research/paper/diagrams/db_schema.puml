@@ -1,0 +1,106 @@
+@startuml db_schema
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam classBackgroundColor #FAFAFA
+skinparam classBorderColor #AAAAAA
+skinparam ArrowColor #555555
+skinparam classFontSize 13
+skinparam classAttributeFontSize 12
+skinparam shadowing false
+
+entity "User" as User {
+  * id : VARCHAR <<PK>>
+  --
+  * email : VARCHAR <<UNIQUE>>
+  * name : VARCHAR
+  * passwordHash : VARCHAR
+  * createdAt : TIMESTAMP
+}
+
+entity "Test" as Test {
+  * id : VARCHAR <<PK>>
+  --
+  * title : VARCHAR
+  description : TEXT
+  * ownerId : VARCHAR <<FK>>
+  * shuffleQuestions : BOOLEAN
+  timeLimit : INTEGER
+  * allowMultipleSubmissions : BOOLEAN
+  * strictModeEnabled : BOOLEAN
+  * isPublic : BOOLEAN
+  * createdAt : TIMESTAMP
+  * updatedAt : TIMESTAMP
+}
+
+entity "Question" as Question {
+  * id : VARCHAR <<PK>>
+  --
+  * testId : VARCHAR <<FK>>
+  * text : TEXT
+  * type : VARCHAR
+  options : TEXT[]
+  * order : INTEGER
+  * required : BOOLEAN
+  description : TEXT
+  * points : INTEGER
+  correctAnswers : TEXT[]
+}
+
+entity "TestSubmission" as TestSubmission {
+  * id : VARCHAR <<PK>>
+  --
+  * testId : VARCHAR <<FK>>
+  respondentId : VARCHAR
+  * startedAt : TIMESTAMP
+  * submittedAt : TIMESTAMP
+  * completionReason : VARCHAR
+  * score : INTEGER
+  * maxScore : INTEGER
+  timeSpentSeconds : INTEGER
+}
+
+entity "Answer" as Answer {
+  * id : VARCHAR <<PK>>
+  --
+  * submissionId : VARCHAR <<FK>>
+  * questionId : VARCHAR <<FK>>
+  * value : TEXT
+  aiProbability : FLOAT
+  aiLabel : VARCHAR
+  aiDetectionDetails : TEXT
+  typingHistory : TEXT
+  isCorrect : BOOLEAN
+  awardedPoints : INTEGER
+  * manualReviewStatus : VARCHAR
+  teacherFeedback : TEXT
+  reviewedAt : TIMESTAMP
+}
+
+entity "FlashcardSet" as FlashcardSet {
+  * id : VARCHAR <<PK>>
+  --
+  * title : VARCHAR
+  description : TEXT
+  * ownerId : VARCHAR <<FK>>
+  * createdAt : TIMESTAMP
+  * updatedAt : TIMESTAMP
+}
+
+entity "Flashcard" as Flashcard {
+  * id : VARCHAR <<PK>>
+  --
+  * setId : VARCHAR <<FK>>
+  * faces : JSONB
+  * order : INTEGER
+}
+
+User ||--o{ Test : "ownerId"
+User ||--o{ FlashcardSet : "ownerId"
+Test ||--o{ Question : "testId"
+Test ||--o{ TestSubmission : "testId"
+TestSubmission ||--o{ Answer : "submissionId"
+Question ||--o{ Answer : "questionId"
+FlashcardSet ||--o{ Flashcard : "setId"
+
+@enduml
