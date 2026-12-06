@@ -1,3 +1,5 @@
+import { requireEnv } from "../lib/env";
+
 /** Standard HTTP status codes used across route handlers */
 export const HTTP_STATUS = {
   OK: 200,
@@ -26,7 +28,7 @@ export const SERVICE_ERRORS = {
   FLASHCARD_SET_NOT_FOUND: "Flashcard set not found",
 } as const;
 
-export const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret-change-in-production";
+export const JWT_SECRET = requireEnv("JWT_SECRET");
 export const JWT_EXPIRY = "7d";
 export const BCRYPT_ROUNDS = 10;
 export const MIN_PASSWORD_LENGTH = 8;

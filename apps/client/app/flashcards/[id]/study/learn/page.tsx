@@ -1,21 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check, X, RotateCcw } from "lucide-react";
 import { ApiClient } from "@/lib/api-client";
+import {
+  AnswerOptions,
+  AssessmentHeader,
+  AssessmentProgress,
+  CompletionActions,
+  PromptCard,
+  ResultBanner,
+} from "@/components/flashcards-assessment/sections";
+import { shuffle } from "@/components/flashcards-assessment/shared";
 import { Button, SectionLabel, Breadcrumbs } from "@/components/ui";
 import type { Flashcard, FlashcardSet } from "@core/types";
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 function getWrongOptions(cards: Flashcard[], correct: Flashcard): string[] {
   return shuffle(cards.filter((c) => c.id !== correct.id))
@@ -104,10 +102,7 @@ export default function LearnStudyPage() {
         <div className="flex flex-col items-center gap-6 py-16 text-center">
           <p className="text-2xl font-medium tracking-[-0.02em]">Відмінно!</p>
           <p className="text-neutral-500 text-sm">Усі {totalCards} карток вивчено правильно</p>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={restart}><RotateCcw size={13} className="mr-1.5" />Знову</Button>
-            <Link href={`/flashcards/${id}`}><Button variant="primary">До набору</Button></Link>
-          </div>
+          <CompletionActions onRestart={restart} restartLabel="Знову" setId={id} />
         </div>
       </div>
       </div>
@@ -124,52 +119,36 @@ export default function LearnStudyPage() {
       <Breadcrumbs className="mb-5" items={[{ label: "Картки", href: "/flashcards" }, { label: set.title, href: `/flashcards/${id}` }, { label: "Навчання" }]} />
 
       <div className="max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <p className="text-sm font-medium text-neutral-950">{set.title}</p>
-        <span className="text-sm text-neutral-400">{correctCount} / {totalCards} вивчено</span>
-      </div>
+      <AssessmentHeader
+        progressLabel={`${correctCount} / ${totalCards} вивчено`}
+        subtitle=""
+        title={set.title}
+      />
 
-      <div className="mb-6">
-        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-          <div className="h-full rounded-full bg-teal-500 transition-all duration-300" style={{ width: `${(correctCount / totalCards) * 100}%` }} />
-        </div>
-      </div>
+      <AssessmentProgress value={(correctCount / totalCards) * 100} />
 
       <div className="flex flex-col gap-6">
-        <div className="flex min-h-[140px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <SectionLabel as="div" className="mb-3">{face0?.label ?? "Питання"}</SectionLabel>
-          <p className="text-xl font-medium tracking-[-0.02em] leading-relaxed">{face0?.content}</p>
-        </div>
+        <PromptCard
+          content={face0?.content ?? ""}
+          label={face0?.label ?? "Питання"}
+        />
 
         <div>
           <SectionLabel as="div" className="mb-2">{face1?.label ?? "Відповідь"}</SectionLabel>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {options.map((option) => {
-              const isSelected = selected === option;
-              const showResult = selected !== null;
-              const isRight = option === face1?.content;
-              let cls = "rounded-xl p-4 text-sm text-left border transition-all duration-150 ";
-              if (!showResult) cls += "border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 cursor-pointer";
-              else if (isRight) cls += "border-green-400 bg-green-50 text-green-800 cursor-default";
-              else if (isSelected) cls += "border-red-400 bg-red-50 text-red-800 cursor-default";
-              else cls += "border-slate-100 text-slate-400 cursor-default";
-              return (
-                <button key={option} className={cls} onClick={() => handleSelect(option)} disabled={!!selected}>
-                  <div className="flex items-center gap-2">
-                    {showResult && isRight && <Check size={13} className="text-green-600 shrink-0" />}
-                    {showResult && isSelected && !isRight && <X size={13} className="text-red-500 shrink-0" />}
-                    {option}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          <AnswerOptions
+            correctValue={face1?.content}
+            onSelect={handleSelect}
+            options={options}
+            selected={selected}
+            showResults={selected !== null}
+          />
         </div>
 
         {selected !== null && (
-          <div className={`rounded-xl border p-4 text-sm ${isCorrect ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
-            {isCorrect ? "Правильно!" : `Правильна відповідь: ${face1?.content}`}
-          </div>
+          <ResultBanner
+            correct={isCorrect}
+            text={isCorrect ? "Правильно!" : `Правильна відповідь: ${face1?.content}`}
+          />
         )}
 
         {selected !== null && (

@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "dev:docker": "prisma generate && prisma db push && ts-node-dev --respawn --transpile-only --poll src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "node dist/apps/server/src/index.js",
+    "start:docker": "prisma db push && node dist/apps/server/src/index.js",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",

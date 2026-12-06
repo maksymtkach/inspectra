@@ -1,27 +1,22 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { RotateCcw } from "lucide-react";
 import { ApiClient } from "@/lib/api-client";
-import { Button, Breadcrumbs } from "@/components/ui";
+import { AssessmentHeader } from "@/components/flashcards-assessment/sections";
+import { shuffle } from "@/components/flashcards-assessment/shared";
+import {
+  MatchBoard,
+  MatchCompletion,
+} from "@/components/flashcards-match/sections";
+import { Breadcrumbs } from "@/components/ui";
 import type { Flashcard, FlashcardSet } from "@core/types";
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 const MAX_PAIRS = 6;
 
 interface Tile {
-  id: string;       // unique tile id
-  cardId: string;   // matches to its pair
+  id: string;
+  cardId: string;
   text: string;
   type: "face0" | "face1";
   matched: boolean;
@@ -70,7 +65,6 @@ export default function MatchStudyPage() {
       .finally(() => setIsLoading(false));
   }, [id]);
 
-  // Timer
   useEffect(() => {
     if (done || isLoading) return;
     const interval = setInterval(() => setElapsed(Math.floor((Date.now() - startTime) / 1000)), 500);
@@ -86,7 +80,6 @@ export default function MatchStudyPage() {
       return;
     }
 
-    // Check if match
     if (selected.cardId === tile.cardId && selected.type !== tile.type) {
       const newTiles = tiles.map((t) =>
         t.cardId === tile.cardId ? { ...t, matched: true } : t
@@ -124,18 +117,12 @@ export default function MatchStudyPage() {
   if (done) {
     return (
       <div className="page-shell">
-        <div className="max-w-2xl mx-auto flex flex-col items-center gap-6 py-16 text-center">
-          <p className="text-2xl font-medium tracking-[-0.02em]">Всі пари знайдено!</p>
-          <p className="text-neutral-500 text-sm">Час: {formatTime(elapsed)}</p>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={restart}>
-              <RotateCcw size={14} className="mr-1.5" />
-              Нова гра
-            </Button>
-            <Link href={`/flashcards/${id}`}>
-              <Button variant="primary">До набору</Button>
-            </Link>
-          </div>
+        <div className="max-w-2xl mx-auto">
+          <MatchCompletion
+            elapsedLabel={formatTime(elapsed)}
+            onRestart={restart}
+            setId={id}
+          />
         </div>
       </div>
     );
@@ -152,41 +139,20 @@ export default function MatchStudyPage() {
         ]}
       />
       <div className="max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <p className="text-sm font-medium text-neutral-950">{set.title}</p>
-        <span className="text-sm text-neutral-400 font-mono">{formatTime(elapsed)}</span>
-      </div>
+      <AssessmentHeader
+        progressLabel={formatTime(elapsed)}
+        subtitle=""
+        title={set.title}
+      />
 
       <p className="text-sm text-neutral-500 mb-6">Натисніть на картку, щоб вибрати, потім натисніть на відповідну пару.</p>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {tiles.map((tile) => {
-          const isSelected = selected?.id === tile.id;
-          const isWrong = wrongPair?.includes(tile.id);
-
-          let className = "rounded-xl p-4 text-sm text-left border min-h-[80px] flex items-center transition-all duration-150 cursor-pointer ";
-          if (tile.matched) {
-            className += "border-green-200 bg-green-50 text-green-700 cursor-default opacity-50";
-          } else if (isWrong) {
-            className += "border-red-400 bg-red-50 text-red-800";
-          } else if (isSelected) {
-            className += "border-teal-600 bg-teal-600 text-white shadow-md";
-          } else {
-            className += "border-slate-200 hover:border-teal-400 hover:shadow-sm";
-          }
-
-          return (
-            <button
-              key={tile.id}
-              className={className}
-              onClick={() => handleSelect(tile)}
-              disabled={tile.matched}
-            >
-              {tile.text}
-            </button>
-          );
-        })}
-      </div>
+      <MatchBoard
+        isSelected={(tileId) => selected?.id === tileId}
+        isWrong={(tileId) => wrongPair?.includes(tileId) ?? false}
+        onSelect={handleSelect}
+        tiles={tiles}
+      />
       </div>
     </div>
   );

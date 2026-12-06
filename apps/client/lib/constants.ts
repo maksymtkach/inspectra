@@ -1,9 +1,5 @@
 import type { QuestionType } from "@core/types";
 
-// ---------------------------------------------------------------------------
-// API routes
-// ---------------------------------------------------------------------------
-
 const TESTS_BASE = "/tests";
 const FLASHCARD_SETS_BASE = "/flashcard-sets";
 
@@ -33,21 +29,11 @@ export const API_ROUTES = {
   },
 } as const;
 
-// ---------------------------------------------------------------------------
-// Session storage keys
-// ---------------------------------------------------------------------------
-
 export const SESSION_STORAGE_KEYS = {
   testSession: (testId: string) => `inspectra:test-session:${testId}`,
   testAnswers: (testId: string) => `inspectra:test-answers:${testId}`,
   testOrder: (testId: string) => `inspectra:test-order:${testId}`,
 } as const;
-
-// ---------------------------------------------------------------------------
-// UI labels
-// ---------------------------------------------------------------------------
-
-/** Ukrainian labels for each question type shown in the test builder */
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   "open-ended": "Розгорнута відповідь (ручна перевірка + AI-аналіз)",
   "short-text": "Коротка відповідь (автоматична перевірка)",
@@ -55,8 +41,6 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   "multiple-choice": "Кілька варіантів",
   scale: "Шкала",
 };
-
-/** Ukrainian labels for human writing signals returned by the AI model */
 export const HUMAN_SIGNAL_LABELS: Record<string, string> = {
   named_entities: "іменовані сутності",
   personal_perspective: "особиста позиція",

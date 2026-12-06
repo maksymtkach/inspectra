@@ -14,8 +14,9 @@ import type {
 } from "@core/types";
 import { getAuthToken } from "./auth-token";
 import { API_ROUTES } from "./constants";
+import { getRequiredPublicEnv } from "./env";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:3001";
+const BACKEND_URL = getRequiredPublicEnv("NEXT_PUBLIC_BACKEND_URL");
 
 async function request<TBody, TResponse>(
   method: "GET" | "POST" | "PATCH" | "DELETE",

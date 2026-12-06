@@ -2,17 +2,15 @@
 
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Copy, Plus, Trash2, X } from "lucide-react";
 import { ApiClient } from "@/lib/api-client";
-import { Button, Card, Input, SectionLabel, Breadcrumbs } from "@/components/ui";
+import {
+  FlashcardDraftFooter,
+  FlashcardDraftList,
+  FlashcardSetMetaSection,
+} from "@/components/flashcards-builder/sections";
+import { type CardDraft } from "@/components/flashcards-builder/shared";
+import { Breadcrumbs, SectionLabel } from "@/components/ui";
 import type { FlashcardSet } from "@core/types";
-
-interface FaceDraft { faceId: string; label: string; content: string }
-interface CardDraft { draftId: string; faces: FaceDraft[] }
-
-const FIELD_CLASS =
-  "border-0 border-b border-neutral-200 bg-transparent px-0 py-1.5 text-sm text-neutral-950 " +
-  "placeholder:text-neutral-400 focus:border-teal-500 outline-none transition-colors w-full";
 
 export default function EditFlashcardSetPage() {
   const { id } = useParams<{ id: string }>();
@@ -128,101 +126,32 @@ export default function EditFlashcardSetPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-8">
-        <Card>
-          <div className="flex flex-col gap-4">
-            <div>
-              <label className="block text-[10px] font-medium uppercase tracking-widest text-neutral-400 mb-2">Назва набору *</label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Назва набору" className="text-base" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-medium uppercase tracking-widest text-neutral-400 mb-2">Опис (необов'язково)</label>
-              <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Коротко опишіть набір" />
-            </div>
-          </div>
-        </Card>
+        <FlashcardSetMetaSection
+          description={description}
+          onDescriptionChange={setDescription}
+          onTitleChange={setTitle}
+          title={title}
+        />
 
-        <div className="flex flex-col gap-3">
-          {cards.map((card, cardIndex) => (
-            <Card key={card.draftId} padding="none">
-              <div className="flex items-center justify-between px-5 py-2.5 border-b border-neutral-100">
-                <span className="font-mono text-xs font-medium text-neutral-400">{cardIndex + 1}</span>
-                <div className="flex items-center gap-1">
-                  <button type="button" onClick={() => duplicateCard(card.draftId)} className="p-1 text-neutral-300 hover:text-neutral-600 transition-colors" title="Дублювати картку">
-                    <Copy size={13} />
-                  </button>
-                  {cards.length > 2 && (
-                    <button type="button" onClick={() => removeCard(card.draftId)} className="p-1 text-neutral-300 hover:text-red-500 transition-colors">
-                      <Trash2 size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex divide-x divide-neutral-100">
-                {card.faces.map((face, faceIndex) => (
-                  <div key={face.faceId} className="flex-1 min-w-0 px-4 py-4 group/face">
-                    <div className="flex items-center gap-2 mb-2">
-                      <input
-                        type="text"
-                        value={face.label}
-                        onChange={(e) => updateFace(card.draftId, face.faceId, "label", e.target.value)}
-                        placeholder={`Грань ${faceIndex + 1}`}
-                        className="text-[10px] font-medium uppercase tracking-widest text-neutral-400 bg-transparent outline-none w-full placeholder:text-neutral-300"
-                      />
-                      {card.faces.length > 2 && (
-                        <button
-                          type="button"
-                          onClick={() => removeFace(card.draftId, face.faceId)}
-                          className="shrink-0 text-neutral-200 hover:text-red-400 transition-colors opacity-0 group-hover/face:opacity-100"
-                        >
-                          <X size={11} />
-                        </button>
-                      )}
-                    </div>
-                    <textarea
-                      className={FIELD_CLASS + " min-h-[60px] resize-none"}
-                      placeholder="Вміст..."
-                      value={face.content}
-                      onChange={(e) => updateFace(card.draftId, face.faceId, "content", e.target.value)}
-                      rows={3}
-                    />
-                  </div>
-                ))}
-                <div className="flex items-center px-3">
-                  <button
-                    type="button"
-                    onClick={() => addFace(card.draftId)}
-                    className="flex flex-col items-center gap-1 text-neutral-300 hover:text-neutral-950 transition-colors py-4"
-                    title="Додати грань"
-                  >
-                    <Plus size={14} />
-                    <span className="text-[9px] uppercase tracking-widest" style={{ writingMode: "vertical-rl" }}>грань</span>
-                  </button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+        <FlashcardDraftList
+          cards={cards}
+          onAddFace={addFace}
+          onDuplicateCard={duplicateCard}
+          onRemoveCard={removeCard}
+          onRemoveFace={removeFace}
+          onUpdateFace={updateFace}
+        />
 
         <div ref={bottomRef}>
-          <button
-            type="button"
-            onClick={addCard}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-4 text-sm text-slate-400 transition-all hover:border-slate-500 hover:text-slate-700"
-          >
-            <Plus size={15} />
-            Додати картку
-          </button>
+          <FlashcardDraftFooter
+            isSubmitting={isSubmitting}
+            onAddCard={addCard}
+            onCancel={() => router.back()}
+            totalCards={cards.length}
+          />
         </div>
 
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-
-        <div className="flex items-center justify-end gap-3 border-t border-neutral-100 pt-5">
-          <Button type="button" variant="outline" onClick={() => router.back()}>Скасувати</Button>
-          <Button type="submit" variant="primary" disabled={isSubmitting}>
-            {isSubmitting ? "Збереження..." : "Зберегти зміни"}
-          </Button>
-        </div>
       </form>
     </div>
   );

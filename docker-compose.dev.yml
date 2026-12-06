@@ -2,20 +2,25 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ai_detection
+      POSTGRES_USER: ${POSTGRES_USER:-inspectra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-inspectra-local-password}
+      POSTGRES_DB: ${POSTGRES_DB:-inspectra}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-inspectra} -d ${POSTGRES_DB:-inspectra}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  ml:
+  ml-api:
     build:
       context: .
       dockerfile: apps/model/Dockerfile.serve
     ports:
-      - "8000:8000"
+      - "${ML_API_PORT:-8000}:8000"
     volumes:
       - ./research/outputs:/workspace/outputs
       - ./research/data:/workspace/data
@@ -29,28 +34,34 @@ services:
       dockerfile: apps/server/Dockerfile
       target: dev
     working_dir: /app/apps/server
-    command: sh -c "npx prisma generate && npx prisma db push --accept-data-loss && npx ts-node prisma/seed.ts && npx ts-node-dev --respawn --transpile-only --poll src/index.ts"
+    command: npm run dev:docker
     ports:
-      - "3001:3001"
+      - "${BACKEND_PORT:-3001}:3001"
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ai_detection
-      ML_SERVICE_URL: http://ml:8000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-inspectra}:${POSTGRES_PASSWORD:-inspectra-local-password}@postgres:5432/${POSTGRES_DB:-inspectra}
+      JWT_SECRET: ${JWT_SECRET:-inspectra-local-jwt-secret}
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-api:8000}
+      PORT: ${BACKEND_PORT:-3001}
     volumes:
       - .:/app
       - backend_node_modules:/app/apps/server/node_modules
     depends_on:
-      - postgres
-      - ml
+      postgres:
+        condition: service_healthy
+      ml-api:
+        condition: service_started
 
   frontend:
     build:
       context: .
       dockerfile: apps/client/Dockerfile
       target: dev
+      args:
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:3001}
     working_dir: /app/apps/client
     command: npm run dev -- --hostname 0.0.0.0
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
     environment:
       NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:3001}
       WATCHPACK_POLLING: "true"

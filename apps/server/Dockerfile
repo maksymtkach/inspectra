@@ -13,7 +13,7 @@ COPY --from=deps /app/apps/server/node_modules ./node_modules
 COPY apps/server/package*.json ./
 COPY apps/server/prisma ./prisma/
 EXPOSE 3001
-CMD ["sh", "-c", "npx prisma generate && npx prisma db push --accept-data-loss && npx ts-node-dev --respawn --transpile-only --poll src/index.ts"]
+CMD ["npm", "run", "dev:docker"]
 
 FROM deps AS builder
 # Copy source before generating so the client matches the committed schema
@@ -30,4 +30,4 @@ COPY --from=builder /app/apps/server/node_modules ./node_modules
 COPY --from=builder /app/apps/server/prisma ./prisma
 COPY --from=builder /app/apps/server/package.json ./
 EXPOSE 3001
-CMD ["sh", "-c", "npx prisma db push --accept-data-loss && node dist/apps/server/src/index.js"]
+CMD ["npm", "run", "start:docker"]

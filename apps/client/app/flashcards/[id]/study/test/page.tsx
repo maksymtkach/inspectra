@@ -1,21 +1,17 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check, X, RotateCcw } from "lucide-react";
 import { ApiClient } from "@/lib/api-client";
+import {
+  AnswerOptions,
+  AssessmentHeader,
+  CompletionActions,
+  ResultList,
+} from "@/components/flashcards-assessment/sections";
+import { normalize, shuffle } from "@/components/flashcards-assessment/shared";
 import { Button, Card, SectionLabel, Breadcrumbs } from "@/components/ui";
 import type { Flashcard, FlashcardSet } from "@core/types";
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 function getOptions(cards: Flashcard[], correct: Flashcard): string[] {
   const wrong = shuffle(cards.filter((c) => c.id !== correct.id)).slice(0, 3).map((c) => c.faces[1]?.content ?? "");
@@ -42,10 +38,6 @@ function buildQuestions(cards: Flashcard[]): Question[] {
     type: i % 3 === 2 ? "written" : "multiple-choice",
     options: i % 3 === 2 ? undefined : getOptions(cards, card),
   }));
-}
-
-function normalize(s: string) {
-  return s.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 export default function TestStudyPage() {
@@ -102,50 +94,34 @@ export default function TestStudyPage() {
     return (
       <div className="page-shell">
         <div className="max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
-          <p className="text-sm font-medium text-neutral-950">{set.title}</p>
-        </div>
+        <AssessmentHeader
+          progressLabel=""
+          subtitle=""
+          title={set.title}
+        />
 
         <div className="text-center mb-8">
           <p className="text-4xl font-bold tracking-[-0.03em] mb-1">{pct}%</p>
           <p className="text-neutral-500 text-sm">{score} з {total} правильно</p>
         </div>
 
-        <div className="flex flex-col gap-3 mb-8">
-          {questions.map((q, i) => {
-            const result = results[i];
-            return (
-              <Card key={q.card.id} padding="none">
-                <div className={`flex items-start gap-3 p-4 border-l-4 ${result.correct ? "border-l-green-500" : "border-l-red-500"}`}>
-                  {result.correct ? (
-                    <Check size={16} className="text-green-600 mt-0.5 shrink-0" />
-                  ) : (
-                    <X size={16} className="text-red-500 mt-0.5 shrink-0" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-neutral-950">{q.card.faces[0]?.content}</p>
-                    <p className="text-sm text-neutral-500 mt-0.5">Правильно: {q.card.faces[1]?.content}</p>
-                    {!result.correct && result.userAnswer && (
-                      <p className="text-sm text-red-600 mt-0.5">Ваша відповідь: {result.userAnswer}</p>
-                    )}
-                    {!result.correct && !result.userAnswer && (
-                      <p className="text-sm text-red-400 mt-0.5 italic">Без відповіді</p>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+        <ResultList
+          items={questions.map((question, index) => ({
+            id: question.card.id,
+            prompt: question.card.faces[0]?.content ?? "",
+            expected: question.card.faces[1]?.content ?? "",
+            actual: results[index]?.userAnswer,
+            correct: results[index]?.correct ?? false,
+            emptyLabel: "Без відповіді",
+          }))}
+        />
 
-        <div className="flex justify-center gap-3">
-          <Button variant="outline" onClick={restart}>
-            <RotateCcw size={14} className="mr-1.5" />
-            Новий тест
-          </Button>
-          <Link href={`/flashcards/${id}`}>
-            <Button variant="primary">До набору</Button>
-          </Link>
+        <div className="flex justify-center">
+          <CompletionActions
+            onRestart={restart}
+            restartLabel="Новий тест"
+            setId={id}
+          />
         </div>
       </div>
       </div>
@@ -165,10 +141,11 @@ export default function TestStudyPage() {
         ]}
       />
       <div className="max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <p className="text-sm font-medium text-neutral-950">{set.title}</p>
-        <span className="text-sm text-neutral-400">{answered} / {questions.length} відповідей</span>
-      </div>
+      <AssessmentHeader
+        progressLabel={`${answered} / ${questions.length} відповідей`}
+        subtitle=""
+        title={set.title}
+      />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         {questions.map((q, i) => (

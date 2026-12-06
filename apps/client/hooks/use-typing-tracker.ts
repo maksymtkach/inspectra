@@ -1,19 +1,16 @@
 import { useRef } from "react";
 import type { QuestionTypingHistory, TypingEvent } from "@core/types";
 
-/** Tracks per-question typing events (type / paste / delete) for AI analysis */
 export function useTypingTracker() {
   const eventsRef = useRef<Record<string, TypingEvent[]>>({});
   const startRef = useRef<Record<string, number>>({});
   const prevLengthRef = useRef<Record<string, number>>({});
   const nextIsPasteRef = useRef<Record<string, boolean>>({});
 
-  /** Call this from an onPaste handler before the value changes */
   function onPaste(questionId: string) {
     nextIsPasteRef.current[questionId] = true;
   }
 
-  /** Call this from an onChange handler with the new textarea/input value */
   function onInput(questionId: string, newValue: string) {
     const now = Date.now();
 
@@ -39,7 +36,6 @@ export function useTypingTracker() {
     ];
   }
 
-  /** Returns the captured history for a question, or undefined if no events were recorded */
   function getHistory(questionId: string): QuestionTypingHistory | undefined {
     const events = eventsRef.current[questionId];
     if (!events?.length) return undefined;

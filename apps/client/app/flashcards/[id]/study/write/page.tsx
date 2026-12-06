@@ -1,25 +1,19 @@
 "use client";
 
 import { useEffect, useState, useRef, type FormEvent } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check, X, RotateCcw } from "lucide-react";
 import { ApiClient } from "@/lib/api-client";
-import { Button, SectionLabel, Breadcrumbs } from "@/components/ui";
+import {
+  AssessmentHeader,
+  AssessmentProgress,
+  CompletionActions,
+  PromptCard,
+  ResultBanner,
+  ResultList,
+} from "@/components/flashcards-assessment/sections";
+import { normalize, shuffle } from "@/components/flashcards-assessment/shared";
+import { Button, Breadcrumbs } from "@/components/ui";
 import type { Flashcard, FlashcardSet } from "@core/types";
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function normalize(s: string) {
-  return s.trim().toLowerCase().replace(/\s+/g, " ");
-}
 
 interface WriteCard {
   card: Flashcard;
@@ -98,31 +92,18 @@ export default function WriteStudyPage() {
           <p className="text-neutral-500 text-sm">
             Правильно: {correctCount} / {cards.length}
           </p>
-          <div className="w-full flex flex-col gap-2 mt-4 text-left">
-            {cards.map((wc) => (
-              <div key={wc.card.id} className={`rounded-xl p-4 border text-sm ${wc.result === "correct" ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}`}>
-                <div className="flex items-start gap-2">
-                  {wc.result === "correct" ? <Check size={14} className="text-green-600 mt-0.5 shrink-0" /> : <X size={14} className="text-red-500 mt-0.5 shrink-0" />}
-                  <div>
-                    <p className="font-medium text-neutral-950">{wc.card.faces[0]?.content}</p>
-                    <p className="text-neutral-500 mt-0.5">Правильно: {wc.card.faces[1]?.content}</p>
-                    {wc.result === "incorrect" && (
-                      <p className="text-red-700 mt-0.5">Ваша відповідь: {wc.userAnswer}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="w-full mt-4 text-left">
+            <ResultList
+              items={cards.map((writeCard) => ({
+                id: writeCard.card.id,
+                prompt: writeCard.card.faces[0]?.content ?? "",
+                expected: writeCard.card.faces[1]?.content ?? "",
+                actual: writeCard.result === "incorrect" ? writeCard.userAnswer : undefined,
+                correct: writeCard.result === "correct",
+              }))}
+            />
           </div>
-          <div className="flex gap-3 mt-4">
-            <Button variant="outline" onClick={restart}>
-              <RotateCcw size={14} className="mr-1.5" />
-              Спочатку
-            </Button>
-            <Link href={`/flashcards/${id}`}>
-              <Button variant="primary">До набору</Button>
-            </Link>
-          </div>
+          <CompletionActions onRestart={restart} restartLabel="Спочатку" setId={id} />
         </div>
       </div>
       </div>
@@ -143,25 +124,19 @@ export default function WriteStudyPage() {
         ]}
       />
       <div className="max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <p className="text-sm font-medium text-neutral-950">{set.title}</p>
-        <span className="text-sm text-neutral-400">{index + 1} / {cards.length}</span>
-      </div>
+      <AssessmentHeader
+        progressLabel={`${index + 1} / ${cards.length}`}
+        subtitle=""
+        title={set.title}
+      />
 
-      <div className="mb-6">
-        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-teal-500 transition-all duration-300"
-            style={{ width: `${((index + 1) / cards.length) * 100}%` }}
-          />
-        </div>
-      </div>
+      <AssessmentProgress value={((index + 1) / cards.length) * 100} />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <div className="flex min-h-[140px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <SectionLabel as="div" className="mb-3">{current.card.faces[0]?.label ?? "Питання"}</SectionLabel>
-          <p className="text-xl font-medium tracking-[-0.02em] leading-relaxed">{current.card.faces[0]?.content}</p>
-        </div>
+        <PromptCard
+          content={current.card.faces[0]?.content ?? ""}
+          label={current.card.faces[0]?.label ?? "Питання"}
+        />
 
         <div>
           <label className="block text-xs font-medium uppercase tracking-widest text-neutral-400 mb-2">
@@ -185,9 +160,14 @@ export default function WriteStudyPage() {
         </div>
 
         {submitted && (
-          <div className={`rounded-xl border p-4 text-sm ${isCorrect ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
-            {isCorrect ? "Правильно!" : `Правильна відповідь: ${current.card.faces[1]?.content}`}
-          </div>
+          <ResultBanner
+            correct={isCorrect}
+            text={
+              isCorrect
+                ? "Правильно!"
+                : `Правильна відповідь: ${current.card.faces[1]?.content}`
+            }
+          />
         )}
 
         <div className="flex justify-end">

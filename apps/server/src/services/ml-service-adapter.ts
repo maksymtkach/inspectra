@@ -1,5 +1,6 @@
 import type { AiDetectionResult } from "../../../../core/types";
 import { AI_LABELS } from "../../../../core/constants";
+import { requireEnv } from "../lib/env";
 
 /** ML service response shape (vendor API contract) */
 interface MlEnsembleResponse {
@@ -83,7 +84,7 @@ export class MlServiceAdapter {
   private readonly mlServiceUrl: string;
 
   constructor() {
-    this.mlServiceUrl = process.env.ML_SERVICE_URL ?? "http://localhost:8000";
+    this.mlServiceUrl = requireEnv("ML_SERVICE_URL");
   }
 
   async detectText(text: string): Promise<AiDetectionResult> {
